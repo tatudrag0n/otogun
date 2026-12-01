@@ -1263,6 +1263,7 @@ function updateGame(t,dt){
   active=active.filter(n=>!n.done);
   const bs=H*3.4,zTop=M.judgeY-JUDGE.GOOD*fallSpeed();
   for(const b of bullets){
+    const prevY=b.y;
     b.y-=bs*dt;b.x+=(laneX(b.lane)-b.x)*Math.min(1,dt*16);
     if(b.target){
       const ty=noteY(b.target,t);
@@ -1270,7 +1271,7 @@ function updateGame(t,dt){
     }else{
       let consumed=false;
       for(const e of eshots){
-        if(!e.dead&&e.lane===b.lane&&b.y<=e.y+12&&b.y>=e.y-30){
+        if(!e.dead&&e.lane===b.lane&&b.y<=e.y+12&&prevY>=e.y-30){
           e.dead=true;consumed=true;
           spawnParticles(b.x,e.y,350,8,160);
           if(!demo){score+=100;popup(b.x,e.y-14,"INTERCEPT +100",COL.cyan,12,null)}
@@ -1281,10 +1282,10 @@ function updateGame(t,dt){
       if(!consumed)for(const r of raiders){
         if(r.dead)continue;
         const ry=raiderY(r,t);
-        if(r.lane===b.lane&&b.y<=ry+r.r*.55&&b.y>=ry-r.r-34){consumed=true;hitRaider(r,b);break}
+        if(r.lane===b.lane&&b.y<=ry+r.r*.55&&prevY>=ry-r.r-34){consumed=true;hitRaider(r,b);break}
       }
       if(consumed)b.dead=true;
-      else if(b.y<=zTop-6&&!raiders.some(r=>!r.dead&&r.lane===b.lane&&b.y>=raiderY(r,t)-r.r-34)){
+      else if(b.y<=zTop-6&&!raiders.some(r=>!r.dead&&r.lane===b.lane&&prevY>=raiderY(r,t)-r.r-34)){
         b.dead=true;spawnParticles(b.x,b.y,laneHue(b.lane),4,90);
         addHeat(26);
         if(!demo&&earlyHints<3){
