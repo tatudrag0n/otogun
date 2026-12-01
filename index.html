@@ -385,7 +385,7 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
             </div>
             <div class="how">
               <svg viewBox="0 0 24 24" fill="none" stroke="#ff2e8a" stroke-width="1.6"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="#00e5ff"/><circle cx="12" cy="12" r="1.6" fill="#ffbe2e" stroke="none"/></svg>
-              <div><b>SHOOT ON THE LINE</b><p>敵は同じレーンで撃つ（LOCK ONが目印）。上段・中段・下段のどこにいても、どのタイミングで撃っても当たる。中型は2〜3発、大型は5〜6発当てれば倒せる。水色の敵はレーンを合わせて長押しビームで削れ</p></div>
+              <div><b>SHOOT ON THE BEAT</b><p>敵は表拍（ビートの頭）で同じレーンをタップすると、どこにいても当たる。普通の敵は1回、中型は2〜3回、大型は5〜6回、表拍タップを当てれば倒せる。水色の敵はレーンを合わせて長押しビームで削れ</p></div>
             </div>
             <div class="how">
               <svg viewBox="0 0 24 24" fill="none" stroke="#ffbe2e" stroke-width="1.6"><path d="M13 2 5 13h5l-2 9 9-12h-5l1-8z" fill="rgba(255,190,46,.2)"/></svg>
@@ -396,7 +396,7 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
           <button id="btnTut" type="button" class="track tut-card">
             <span class="jk" id="tutJacket"></span>
             <span><span class="tt">TUTORIAL</span><span class="tj" style="display:block">チュートリアル（きらきら星）</span>
-            <span class="tm">ノーツ → 敵 → ビーム → 中型を順番に練習 ・ ダメージなし</span></span>
+            <span class="tm">ノーツ → 表拍で敵 → ビーム → 中型を順番に練習 ・ ダメージなし</span></span>
             <span class="tb"><span class="bl">FIRST</span><br><span class="rk">おすすめ</span></span>
           </button>
           <div class="sec-label">TRACK SELECT ─ 楽曲選択</div>
@@ -1189,6 +1189,17 @@ function tap(lane,ai,aiNote){
       if(Math.abs(o)<=JUDGE.GOOD&&Math.abs(o)<Math.abs(bo)){target=n;bo=o}}
     if(target){judge(target,bo);judged=true}}
   if(!judged&&!demoMode()&&earlyHints<3&&active.some(n=>n.lane===lane&&!n.done&&n.t-t>JUDGE.GOOD&&n.t-t<approach)){earlyHints++;popup(ship.x,M.shipY-56,"EARLY",COL.mut,13,"ライン近くで撃て")}
+  { // on-beat tap: hit the front-most raider in this lane, wherever it is
+    const tt=t-cfg.offset/1000,beatSec=60/curTrack().bpm,ph=((tt%beatSec)+beatSec)%beatSec;
+    if(Math.min(ph,beatSec-ph)<=Math.min(.15,beatSec*.3)){
+      let tgt=null,tgtY=-1e9,holdR=null;
+      for(const r of raiders){if(r.dead||r.lane!==lane)continue;
+        if(r.kind==="hold"){if(!holdR)holdR=r;continue}
+        const ry=raiderY(r,t);if(ry>tgtY){tgtY=ry;tgt=r}}
+      if(tgt)hitRaider(tgt,{x:laneX(lane),y:tgtY,ft:t});
+      else if(holdR&&t-holdR.lastHint>1.5){holdR.lastHint=t;popup(laneX(lane),raiderY(holdR,t)-holdR.r-16,"ビームで削れ!",COL.cyan,12,"レーンを合わせて長押し")}
+    }
+  }
   bullets.push({x:laneX(lane),y:M.shipY-16,lane,off:0,dead:false,ft:t,noHeat:judged});
   muzzle=.07;sShot(lane);
 }
@@ -1274,11 +1285,6 @@ function updateGame(t,dt){
         sHit("good",b.lane);
         break;
       }
-    }
-    if(!consumed)for(const r of raiders){
-      if(r.dead)continue;
-      const ry=raiderY(r,t);
-      if(r.lane===b.lane&&b.y<=ry+r.r*.55&&prevY>=ry-r.r-34){consumed=true;hitRaider(r,b);break}
     }
     if(consumed)b.dead=true;
     else if(b.y<M.top-30){b.dead=true;spawnParticles(b.x,M.top+8,laneHue(b.lane),4,90);if(!b.noHeat)addHeat(26)}
@@ -1418,22 +1424,6 @@ function render(t){
       cg.addColorStop(0,hs(h,95,65,0));cg.addColorStop(1,hs(h,95,65,a));
       ctx.fillStyle=cg;ctx.fillRect(x,M.top,M.laneW,M.tilesY-M.top);
     }
-  }
-  // three tiers: upper / middle / lower — enemies can be shot in any tier
-  {
-    const y0=M.top,y1=M.judgeY,bh=(y1-y0)/3;
-    ctx.save();
-    ctx.fillStyle="rgba(150,170,255,.05)";ctx.fillRect(M.side-3,y0,W-2*M.side+6,bh);
-    ctx.fillStyle="rgba(150,170,255,.09)";ctx.fillRect(M.side-3,y0+bh*2,W-2*M.side+6,bh);
-    ctx.strokeStyle="rgba(170,190,255,.28)";ctx.lineWidth=1;ctx.setLineDash([6,6]);
-    for(const yy of [y0+bh,y0+bh*2]){ctx.beginPath();ctx.moveTo(M.side-3,yy);ctx.lineTo(W-M.side+3,yy);ctx.stroke()}
-    ctx.setLineDash([]);
-    ctx.font="700 10px 'Chakra Petch',sans-serif";ctx.textAlign="left";
-    ctx.fillStyle="rgba(190,205,255,.5)";
-    ctx.fillText("上段",M.side+2,y0+bh/2+3);
-    ctx.fillText("中段",M.side+2,y0+bh*1.5+3);
-    ctx.fillText("下段",M.side+2,y0+bh*2.5+3);
-    ctx.restore();
   }
   // beat guide lines + notes (clipped)
   ctx.save();ctx.beginPath();ctx.rect(0,M.top,W,M.judgeY-M.top+M.er+14);ctx.clip();
@@ -1768,9 +1758,9 @@ function buildTutSteps(tr){
   const S=n=>tr.sections.find(x=>x.name===n),bs=tr.barSec;
   tutSteps=[
    {t:-3.4,ttl:"STEP 1 ─ ノーツを叩く",txt:"ノーツが判定ラインに重なる瞬間に、そのレーンをタップ！"},
-   {t:S("BUILD").start*bs,ttl:"STEP 2 ─ 敵を撃つ",txt:"敵と同じレーンをタップすると弾が当たる。近づくと LOCK ON が出るよ"},
+   {t:S("BUILD").start*bs,ttl:"STEP 2 ─ 敵は表拍で倒す",txt:"敵と同じレーンを、ビートの頭（表拍）でタップ！ どこにいても当たるよ"},
    {t:S("CHORUS").start*bs,ttl:"STEP 3 ─ ビームで削る敵",txt:"水色の敵は弾が効かない。同じレーンで長押しするとビームが出る"},
-   {t:S("BREAK").start*bs,ttl:"STEP 4 ─ 中型の敵は連射で落とす",txt:"オレンジの敵は2発当てればOK。タイミングは自由、どんどん撃って！"},
+   {t:S("BREAK").start*bs,ttl:"STEP 4 ─ 中型の敵は表拍タップを繰り返す",txt:"オレンジの敵は表拍タップ2回でOK。拍の頭で同じレーンを叩こう"},
    {t:S("FINAL").start*bs,ttl:"STEP 5 ─ 実戦！",txt:"全部入り。敵弾は避けるか撃ち落とそう。チュートリアル中はダメージなし"},
    {t:S("OUTRO").start*bs,ttl:"おつかれさま！",txt:"基本はバッチリ。タイトルに戻って好きな曲で遊んでみよう"}];
   tutStepIdx=-1;
