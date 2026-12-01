@@ -385,7 +385,7 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
             </div>
             <div class="how">
               <svg viewBox="0 0 24 24" fill="none" stroke="#ff2e8a" stroke-width="1.6"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="#00e5ff"/><circle cx="12" cy="12" r="1.6" fill="#ffbe2e" stroke="none"/></svg>
-              <div><b>BEAM THE LANE</b><p>敵と同じレーンで長押しするとビームが当たる。位置がどこでも届く。普通の敵はすぐ、中型は約1秒、大型は約2秒当て続ければ倒せる。水色の敵もビームで削れるが硬い</p></div>
+              <div><b>SHOOT ON THE BEAT</b><p>敵は表拍（ビートの頭）で同じレーンをタップすると、どこにいても当たる。普通の敵は1回、中型は2〜3回、大型は5〜6回。拍がズレると OFF BEAT と出る。水色の敵はレーンを合わせて長押しビームで削れ</p></div>
             </div>
             <div class="how">
               <svg viewBox="0 0 24 24" fill="none" stroke="#ffbe2e" stroke-width="1.6"><path d="M13 2 5 13h5l-2 9 9-12h-5l1-8z" fill="rgba(255,190,46,.2)"/></svg>
@@ -396,7 +396,7 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
           <button id="btnTut" type="button" class="track tut-card">
             <span class="jk" id="tutJacket"></span>
             <span><span class="tt">TUTORIAL</span><span class="tj" style="display:block">チュートリアル（きらきら星）</span>
-            <span class="tm">ノーツ → ビームで敵 → 硬い敵 → 中型を順番に練習 ・ ダメージなし</span></span>
+            <span class="tm">ノーツ → 表拍で敵 → ビーム → 中型を順番に練習 ・ ダメージなし</span></span>
             <span class="tb"><span class="bl">FIRST</span><br><span class="rk">おすすめ</span></span>
           </button>
           <div class="sec-label">TRACK SELECT ─ 楽曲選択</div>
@@ -1095,7 +1095,7 @@ let ending=false,endAt=0,cleared=false,earlyHints=0;
 let songStart=0,perfStart=0,pauseAt=0,lastFire=-9,approach=1.85,demoStart=0;
 let hoverLane=-1,pressFlash=new Array(7).fill(0);
 let ship={x:0,tx:0,lane:3},muzzle=0,shake=0,dmgFlash=0,beatPulse=0,barPulse=0,comboPop=0;
-let hueCur=205,hueTarget=205,feverHue=0,lastBeatIdx=-1,lastDemoBeat=-1;
+let hueCur=205,hueTarget=205,feverHue=0,lastBeatIdx=-1,lastDemoBeat=-1,lastBeatKill=-1;
 let cdShownVal=null,resShown=0,resTarget=0,resDone=true;
 let W=0,H=0,dpr=1,M={},stars=[],nebCv=null,nebHue=-999,nebFever=false;
 const glowCache={};
@@ -1160,7 +1160,7 @@ function resetEntities(){
   stats={perfect:0,great:0,good:0,miss:0};
   score=0;combo=0;maxCombo=0;hp=100;heat=0;jammed=false;fever=false;
   ending=false;cleared=false;earlyHints=0;lastFire=-9;muzzle=0;shake=0;dmgFlash=0;comboPop=0;
-  ship.lane=3;ship.x=ship.tx=laneX(3);cdShownVal=null;lastBeatIdx=-1;
+  ship.lane=3;ship.x=ship.tx=laneX(3);cdShownVal=null;lastBeatIdx=-1;lastBeatKill=-1;
   $("hudFever").classList.remove("on");$("hudShield").classList.remove("low");
 }
 function spawnParticles(x,y,h,n,spd){
@@ -1178,6 +1178,18 @@ function tap(lane,ai,aiNote){
   pressFlash[lane]=1;
   if(ship.lane!==lane){ship.lane=lane;if(!demoMode())sMove()}
   ship.tx=laneX(lane);
+  { // rhythm kill: an on-beat tap hits the front-most raider in this lane, wherever it is
+    const tt=t-cfg.offset/1000,bs=60/curTrack().bpm,ph=((tt%bs)+bs)%bs,dist=Math.min(ph,bs-ph);
+    let tgt=null,tgtY=-1e9,holdR=null;
+    for(const r of raiders){if(r.dead||r.lane!==lane)continue;
+      if(r.kind==="hold"){if(!holdR)holdR=r;continue}
+      const ry=raiderY(r,t);if(ry>tgtY){tgtY=ry;tgt=r}}
+    if(dist<=Math.min(.17,bs*.34)){
+      const bIdx=Math.round(tt/bs);
+      if(tgt&&bIdx!==lastBeatKill){lastBeatKill=bIdx;hitRaider(tgt,{x:laneX(lane),y:tgtY,ft:t})}
+      else if(!tgt&&holdR&&t-holdR.lastHint>1.5){holdR.lastHint=t;popup(laneX(lane),raiderY(holdR,t)-holdR.r-16,"ビームで削れ!",COL.cyan,12,"レーンを合わせて長押し")}
+    }else if(tgt&&!demoMode()&&t-tgt.lastHint>1.2){tgt.lastHint=t;popup(laneX(lane),tgtY-tgt.r-16,"OFF BEAT",COL.mut,12,"表拍で叩け")}
+  }
   if(t-lastFire<(ai?.09:.105))return;
   lastFire=t;
   if(jammed&&!demoMode())return;
@@ -1297,18 +1309,12 @@ function updateGame(t,dt){
   beamR=null;
   {
     let cand=null;
-    for(const r of raiders)if(r.lane===ship.lane&&(!cand||raiderY(r,t)>raiderY(cand,t)))cand=r;
+    for(const r of raiders)if(r.kind==="hold"&&r.lane===ship.lane&&(!cand||raiderY(r,t)>raiderY(cand,t)))cand=r;
     if(cand&&(demo||holding)){
       beamR=cand;cand.flash=Math.min(1,cand.flash+dt*2);
-      const cy=raiderY(cand,t)+cand.r*.3;
-      if(cand.kind==="hold"){
-        cand.hp-=dt*(demo?42:58);
-        if(Math.random()<.6)spawnParticles(laneX(cand.lane)+(Math.random()*10-5),cy,190,2,170);
-        if(cand.hp<=0)killRaider(cand);
-      }else{
-        cand.beamAcc=(cand.beamAcc||0)+dt*(demo?2.2:3);
-        while(cand.beamAcc>=1&&!cand.dead){cand.beamAcc--;hitRaider(cand,{x:laneX(cand.lane),y:cy,ft:t})}
-      }
+      cand.hp-=dt*(demo?42:58);
+      if(Math.random()<.6)spawnParticles(laneX(cand.lane)+(Math.random()*10-5),raiderY(cand,t)+cand.r*.3,190,2,170);
+      if(cand.hp<=0)killRaider(cand);
     }
   }
   for(const e of eshots){
@@ -1753,9 +1759,9 @@ function buildTutSteps(tr){
   const S=n=>tr.sections.find(x=>x.name===n),bs=tr.barSec;
   tutSteps=[
    {t:-3.4,ttl:"STEP 1 ─ ノーツを叩く",txt:"ノーツが判定ラインに重なる瞬間に、そのレーンをタップ！"},
-   {t:S("BUILD").start*bs,ttl:"STEP 2 ─ 敵はビームで倒す",txt:"敵と同じレーンで長押し！ ビームが届いて、どこにいても倒せるよ"},
-   {t:S("CHORUS").start*bs,ttl:"STEP 3 ─ 硬い敵は当て続けろ",txt:"水色の敵は硬い。同じレーンで長押しして、ビームを当て続けよう"},
-   {t:S("BREAK").start*bs,ttl:"STEP 4 ─ 中型の敵もビーム",txt:"オレンジの敵はビームを当て続ければ倒せる。レーンを合わせて長押し！"},
+   {t:S("BUILD").start*bs,ttl:"STEP 2 ─ 敵は表拍で倒す",txt:"敵と同じレーンを、ビートの頭（表拍）でタップ！ どこにいても当たるよ"},
+   {t:S("CHORUS").start*bs,ttl:"STEP 3 ─ ビームで削る敵",txt:"水色の敵は表拍タップが効かない。同じレーンで長押しするとビームが出る"},
+   {t:S("BREAK").start*bs,ttl:"STEP 4 ─ 中型の敵は表拍タップを繰り返す",txt:"オレンジの敵は表拍タップ2回でOK。拍の頭で同じレーンを叩こう"},
    {t:S("FINAL").start*bs,ttl:"STEP 5 ─ 実戦！",txt:"全部入り。敵弾は避けるか撃ち落とそう。チュートリアル中はダメージなし"},
    {t:S("OUTRO").start*bs,ttl:"おつかれさま！",txt:"基本はバッチリ。タイトルに戻って好きな曲で遊んでみよう"}];
   tutStepIdx=-1;
