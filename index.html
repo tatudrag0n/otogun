@@ -1189,7 +1189,7 @@ function tap(lane,ai,aiNote){
       if(Math.abs(o)<=JUDGE.GOOD&&Math.abs(o)<Math.abs(bo)){target=n;bo=o}}
     if(target){judge(target,bo);judged=true}}
   if(!judged&&!demoMode()&&earlyHints<3&&active.some(n=>n.lane===lane&&!n.done&&n.t-t>JUDGE.GOOD&&n.t-t<approach)){earlyHints++;popup(ship.x,M.shipY-56,"EARLY",COL.mut,13,"ライン近くで撃て")}
-  bullets.push({x:laneX(lane),y:M.shipY-16,lane,off:0,dead:false,ft:t});
+  bullets.push({x:laneX(lane),y:M.shipY-16,lane,off:0,dead:false,ft:t,noHeat:judged});
   muzzle=.07;sShot(lane);
 }
 function addHeat(v){
@@ -1281,7 +1281,7 @@ function updateGame(t,dt){
       if(r.lane===b.lane&&b.y<=ry+r.r*.55&&prevY>=ry-r.r-34){consumed=true;hitRaider(r,b);break}
     }
     if(consumed)b.dead=true;
-    else if(b.y<M.top-30){b.dead=true;spawnParticles(b.x,M.top+8,laneHue(b.lane),4,90);addHeat(26)}
+    else if(b.y<M.top-30){b.dead=true;spawnParticles(b.x,M.top+8,laneHue(b.lane),4,90);if(!b.noHeat)addHeat(26)}
   }
   bullets=bullets.filter(b=>!b.dead);
   while(raidIdx<raidPlan.length&&raidPlan[raidIdx].t<=t){
