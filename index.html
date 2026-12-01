@@ -1181,15 +1181,15 @@ function tap(lane,ai,aiNote){
   if(t-lastFire<(ai?.09:.105))return;
   lastFire=t;
   if(jammed&&!demoMode())return;
-  let target=aiNote||null,off=0;
-  if(!target){let bo=1e9;
+  let judged=false;
+  if(aiNote){judge(aiNote,(Math.random()-.5)*.04);judged=true}
+  else{let bo=1e9,target=null;
     for(const n of active)if(n.lane===lane&&!n.done&&!n.locked){
       const o=t-n.t-cfg.offset/1000;
       if(Math.abs(o)<=JUDGE.GOOD&&Math.abs(o)<Math.abs(bo)){target=n;bo=o}}
-    off=bo;
-  }else off=(Math.random()-.5)*.04;
-  if(target)target.locked=true;
-  bullets.push({x:laneX(lane),y:M.shipY-16,lane,target,off,dead:false,ft:t});
+    if(target){judge(target,bo);judged=true}}
+  if(!judged&&!demoMode()&&earlyHints<3&&active.some(n=>n.lane===lane&&!n.done&&n.t-t>JUDGE.GOOD&&n.t-t<approach)){earlyHints++;popup(ship.x,M.shipY-56,"EARLY",COL.mut,13,"ライン近くで撃て")}
+  bullets.push({x:laneX(lane),y:M.shipY-16,lane,off:0,dead:false,ft:t});
   muzzle=.07;sShot(lane);
 }
 function addHeat(v){
@@ -1261,39 +1261,27 @@ function updateGame(t,dt){
     else if(!n.done&&n.locked&&noteY(n,t)>H+60)miss(n);
   }
   active=active.filter(n=>!n.done);
-  const bs=H*3.4,zTop=M.judgeY-JUDGE.GOOD*fallSpeed();
+  const bs=H*3.4;
   for(const b of bullets){
     const prevY=b.y;
     b.y-=bs*dt;b.x+=(laneX(b.lane)-b.x)*Math.min(1,dt*16);
-    if(b.target){
-      const ty=noteY(b.target,t);
-      if(b.y<=ty+M.er*.4||ty>=b.y){judge(b.target,b.off);b.dead=true}
-    }else{
-      let consumed=false;
-      for(const e of eshots){
-        if(!e.dead&&e.lane===b.lane&&b.y<=e.y+12&&prevY>=e.y-30){
-          e.dead=true;consumed=true;
-          spawnParticles(b.x,e.y,350,8,160);
-          if(!demo){score+=100;popup(b.x,e.y-14,"INTERCEPT +100",COL.cyan,12,null)}
-          sHit("good",b.lane);
-          break;
-        }
-      }
-      if(!consumed)for(const r of raiders){
-        if(r.dead)continue;
-        const ry=raiderY(r,t);
-        if(r.lane===b.lane&&b.y<=ry+r.r*.55&&prevY>=ry-r.r-34){consumed=true;hitRaider(r,b);break}
-      }
-      if(consumed)b.dead=true;
-      else if(b.y<=zTop-6&&!raiders.some(r=>!r.dead&&r.lane===b.lane&&prevY>=raiderY(r,t)-r.r-34)){
-        b.dead=true;spawnParticles(b.x,b.y,laneHue(b.lane),4,90);
-        addHeat(26);
-        if(!demo&&earlyHints<3){
-          const early=active.some(n=>n.lane===b.lane&&!n.done&&n.t-t>JUDGE.GOOD&&n.t-t<approach);
-          if(early){earlyHints++;popup(b.x,b.y-14,"EARLY",COL.mut,13,"ライン近くで撃て")}}
+    let consumed=false;
+    for(const e of eshots){
+      if(!e.dead&&e.lane===b.lane&&b.y<=e.y+12&&prevY>=e.y-30){
+        e.dead=true;consumed=true;
+        spawnParticles(b.x,e.y,350,8,160);
+        if(!demo){score+=100;popup(b.x,e.y-14,"INTERCEPT +100",COL.cyan,12,null)}
+        sHit("good",b.lane);
+        break;
       }
     }
-    if(b.y<M.top-30)b.dead=true;
+    if(!consumed)for(const r of raiders){
+      if(r.dead)continue;
+      const ry=raiderY(r,t);
+      if(r.lane===b.lane&&b.y<=ry+r.r*.55&&prevY>=ry-r.r-34){consumed=true;hitRaider(r,b);break}
+    }
+    if(consumed)b.dead=true;
+    else if(b.y<M.top-30){b.dead=true;spawnParticles(b.x,M.top+8,laneHue(b.lane),4,90);addHeat(26)}
   }
   bullets=bullets.filter(b=>!b.dead);
   while(raidIdx<raidPlan.length&&raidPlan[raidIdx].t<=t){
