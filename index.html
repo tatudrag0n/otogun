@@ -4,6 +4,40 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>音撃 OTOGUN ─ リズム×シューティング</title>
+<meta name="description" content="音楽に合わせて敵を撃つ、7レーンのリズム×シューティングゲーム。カノン・歓喜の歌・運命など全6曲＋チュートリアル付き。ブラウザで無料で遊べる。">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://otogun.mct-official.com/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "音撃 OTOGUN",
+  "description": "音楽に合わせて敵を撃つ、7レーンのリズム×シューティングゲーム。カノン・歓喜の歌・運命など全6曲＋チュートリアル付き。ブラウザで無料で遊べる。",
+  "url": "https://otogun.mct-official.com/",
+  "image": "https://otogun.mct-official.com/og.png",
+  "inLanguage": "ja",
+  "applicationCategory": "Game",
+  "operatingSystem": "Web browser",
+  "genre": ["リズムゲーム", "シューティングゲーム"],
+  "playMode": "SinglePlayer",
+  "author": {"@type": "Organization", "name": "Mifron", "url": "https://mifron.mct-official.com/"},
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"}
+}
+</script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="音撃 OTOGUN">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="音撃 OTOGUN ─ リズム×シューティング">
+<meta property="og:description" content="音楽に合わせて敵を撃つ、7レーンのリズム×シューティングゲーム。カノン・歓喜の歌・運命など全6曲＋チュートリアル付き。ブラウザで無料で遊べる。">
+<meta property="og:url" content="https://otogun.mct-official.com/">
+<meta property="og:image" content="https://otogun.mct-official.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="音撃 OTOGUN ─ リズム×シューティング">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="音撃 OTOGUN ─ リズム×シューティング">
+<meta name="twitter:description" content="音楽に合わせて敵を撃つ、7レーンのリズム×シューティングゲーム。カノン・歓喜の歌・運命など全6曲＋チュートリアル付き。ブラウザで無料で遊べる。">
+<meta name="twitter:image" content="https://otogun.mct-official.com/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 29 27H3Z' fill='%2300e5ff'/%3E%3Ccircle cx='16' cy='20' r='4' fill='%23ff2e8a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -339,7 +373,7 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 
       <section id="scrTitle" class="screen">
         <header class="t-head">
-          <div class="logo-jp">音撃</div>
+          <h1 class="logo-jp">音撃</h1>
           <div class="logo-en">OTOGUN</div>
           <div class="logo-tag">RHYTHM × SHOOTER ─ 7レーン・リズムシューティング</div>
         </header>
@@ -351,7 +385,7 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
             </div>
             <div class="how">
               <svg viewBox="0 0 24 24" fill="none" stroke="#ff2e8a" stroke-width="1.6"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="#00e5ff"/><circle cx="12" cy="12" r="1.6" fill="#ffbe2e" stroke="none"/></svg>
-              <div><b>SHOOT ON THE LINE</b><p>敵は同じレーンで撃つ（LOCK ONが目印）。中型は表→裏のタタン（3連符の敵もいる）、大型は拍アタマの瞬間だけ効く。水色の敵はレーンを合わせて長押しビームで削れ</p></div>
+              <div><b>SHOOT ON THE LINE</b><p>敵は同じレーンで撃つ（LOCK ONが目印）。上段・中段・下段のどこにいても、どのタイミングで撃っても当たる。中型は2〜3発、大型は5〜6発当てれば倒せる。水色の敵はレーンを合わせて長押しビームで削れ</p></div>
             </div>
             <div class="how">
               <svg viewBox="0 0 24 24" fill="none" stroke="#ffbe2e" stroke-width="1.6"><path d="M13 2 5 13h5l-2 9 9-12h-5l1-8z" fill="rgba(255,190,46,.2)"/></svg>
@@ -362,7 +396,7 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
           <button id="btnTut" type="button" class="track tut-card">
             <span class="jk" id="tutJacket"></span>
             <span><span class="tt">TUTORIAL</span><span class="tj" style="display:block">チュートリアル（きらきら星）</span>
-            <span class="tm">ノーツ → 敵 → ビーム → タタンを順番に練習 ・ ダメージなし</span></span>
+            <span class="tm">ノーツ → 敵 → ビーム → 中型を順番に練習 ・ ダメージなし</span></span>
             <span class="tb"><span class="bl">FIRST</span><br><span class="rk">おすすめ</span></span>
           </button>
           <div class="sec-label">TRACK SELECT ─ 楽曲選択</div>
@@ -382,6 +416,13 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
             </div>
           </div>
           <p class="credit">全楽曲は本作のためのオリジナル生成サウンド（著作権フリー）。<br>Web Audio API によりリアルタイム合成 ─ 撃破音がそのまま楽曲の和音になります。</p>
+          <nav class="credit" style="margin-top:8px" aria-label="Mifronのブラウザゲーム">
+            Mifronのブラウザゲーム：
+            <a href="https://bakudance.mct-official.com/">bakudance（爆弾パス）</a> ・
+            <a href="https://showater.mct-official.com/">Showater（シャワーの水圧ゲーム）</a> ・
+            <a href="https://wordrogue.mct-official.com/">ワードローグ（言葉で武装するローグライク）</a> ・
+            <a href="https://mifron.mct-official.com/">Mifron（マイクラサーバー）</a>
+          </nav>
         </div>
         <footer class="t-foot">
           <button id="btnStart" type="button">▶ 出撃 START</button>
@@ -930,21 +971,7 @@ function genRaiders(tr,diffKey){
 }
 const raiderY=(r,t)=>M.spawnY+(M.judgeY-M.spawnY)*clamp((t-r.t0)/r.travel,0,1);
 const RAID_HUE={norm:350,mid:28,heavy:265,hold:190};
-function raidGate(r,t){
-  const tr=curTrack(),ph=t/tr.slotDur;
-  let P=4,O=0,HW=.7,target=null;
-  if(r.kind==="heavy"){HW=.8}
-  else if(r.maxHp>=3){HW=.5;
-    if(r.seqBase!=null)target=r.seqBase+(r.maxHp-r.hp)*(4/3)}
-  else if(r.seqT!=null)target=r.seqT;
-  if(target!=null){
-    const dist=Math.abs(ph-target),nx=Math.max(0,target-ph);
-    return{open:dist<=HW,frac:nx/4,next:nx*tr.slotDur};
-  }
-  const m=((ph-O)%P+P)%P,dist=Math.min(m,P-m),nx=(P-m)%P;
-  return{open:dist<=HW,frac:nx/P,next:nx*tr.slotDur};
-}
-const RAID_LABEL=r=>r.kind==="hold"?"長押しビーム":r.kind==="heavy"?"拍アタマ":r.kind==="mid"?(r.maxHp>=3?"3連符":r.seqT!=null?"ウラ拍":"表拍"):"";
+const RAID_LABEL=r=>r.kind==="hold"?"長押しビーム":r.kind==="heavy"?"大型":"";
 function killRaider(r){
   const t=clock(),x=laneX(r.lane),y=raiderY(r,t),h=RAID_HUE[r.kind];
   r.dead=true;
@@ -962,25 +989,6 @@ function hitRaider(r,b){
     spawnParticles(b.x,b.y,200,6,140);
     if(!demoMode()&&t-r.lastHint>1.5){r.lastHint=t;popup(x,y-r.r-16,"ビームで削れ!",COL.cyan,12,"レーンを合わせて長押し")}
     return;
-  }
-  const gateT=(b.ft!=null?b.ft:t)-cfg.offset/1000;
-  if(r.kind!=="norm"&&!raidGate(r,gateT).open){
-    r.shieldFlash=1;
-    spawnParticles(b.x,b.y,210,7,150);
-    if(!demoMode()&&t-r.lastHint>1.2){r.lastHint=t;
-      popup(b.x,b.y-12,"BLOCKED",COL.mut,11,r.kind==="heavy"?"拍アタマで撃て":r.maxHp>=3?"3連符のリズムで撃て":r.seqT!=null?"ウラ拍で撃て":"表拍で撃て")}
-    return;
-  }
-  if(r.kind==="mid"){
-    const phH=gateT/curTrack().slotDur,center=Math.round(phH/4)*4;
-    let rearm=false;
-    if(r.maxHp>=3){if(r.seqBase==null){r.seqBase=center;rearm=r.hp<r.maxHp}}
-    else if(r.seqT==null){r.seqT=center+2;rearm=r.hp<r.maxHp}
-    if(rearm){
-      r.flash=1;spawnParticles(b.x,b.y,h,8,180);sHit("great",r.lane);
-      if(!demoMode())popup(x,y-r.r-16,"タタンで撃て!",COL.ink,11,r.maxHp>=3?"3連符を組み直し":"表→裏を組み直し");
-      return;
-    }
   }
   r.hp--;r.flash=1;
   spawnParticles(b.x,b.y,h,10,240);
@@ -1291,17 +1299,12 @@ function updateGame(t,dt){
     const rp=raidPlan[raidIdx++];
     raiders.push({lane:rp.lane,hp:rp.hp,maxHp:rp.hp,kind:rp.kind,travel:rp.travel,fireInt:rp.fireInt,
       t0:t,r:rp.kind==="heavy"?M.er*2.05:rp.kind==="hold"?M.er*1.9:rp.kind==="mid"?M.er*1.8:M.er*1.5,
-      flash:0,shieldFlash:0,lastHint:-9,seqT:null,seqBase:null,nextFire:rp.firstFire!=null?t+rp.firstFire:(rp.kind==="hold"?t+1e9:t+1.6),dead:false});
+      flash:0,shieldFlash:0,lastHint:-9,nextFire:rp.firstFire!=null?t+rp.firstFire:(rp.kind==="hold"?t+1e9:t+1.6),dead:false});
   }
   for(const r of raiders){
     if(r.dead)continue;
     r.flash=Math.max(0,r.flash-dt*5);
     r.shieldFlash=Math.max(0,(r.shieldFlash||0)-dt*4);
-    if(r.kind==="mid"){
-      const phN=t/curTrack().slotDur;
-      if(r.seqT!=null&&phN>r.seqT+.7)r.seqT=null;
-      if(r.seqBase!=null&&phN>r.seqBase+4)r.seqBase=null;
-    }
     if((t-r.t0)/r.travel>=1){r.dead=true;crashRaider(r,demo);continue}
     if(t>=r.nextFire){r.nextFire=t+r.fireInt;
       eshots.push({lane:r.lane,y:raiderY(r,t)+r.r*.6,vy:H*.5,dead:false});sShot(r.lane)}
@@ -1427,6 +1430,22 @@ function render(t){
       ctx.fillStyle=cg;ctx.fillRect(x,M.top,M.laneW,M.tilesY-M.top);
     }
   }
+  // three tiers: upper / middle / lower — enemies can be shot in any tier
+  {
+    const y0=M.top,y1=M.judgeY,bh=(y1-y0)/3;
+    ctx.save();
+    ctx.fillStyle="rgba(150,170,255,.05)";ctx.fillRect(M.side-3,y0,W-2*M.side+6,bh);
+    ctx.fillStyle="rgba(150,170,255,.09)";ctx.fillRect(M.side-3,y0+bh*2,W-2*M.side+6,bh);
+    ctx.strokeStyle="rgba(170,190,255,.28)";ctx.lineWidth=1;ctx.setLineDash([6,6]);
+    for(const yy of [y0+bh,y0+bh*2]){ctx.beginPath();ctx.moveTo(M.side-3,yy);ctx.lineTo(W-M.side+3,yy);ctx.stroke()}
+    ctx.setLineDash([]);
+    ctx.font="700 10px 'Chakra Petch',sans-serif";ctx.textAlign="left";
+    ctx.fillStyle="rgba(190,205,255,.5)";
+    ctx.fillText("上段",M.side+2,y0+bh/2+3);
+    ctx.fillText("中段",M.side+2,y0+bh*1.5+3);
+    ctx.fillText("下段",M.side+2,y0+bh*2.5+3);
+    ctx.restore();
+  }
   // beat guide lines + notes (clipped)
   ctx.save();ctx.beginPath();ctx.rect(0,M.top,W,M.judgeY-M.top+M.er+14);ctx.clip();
   const beatSec=60/tr.bpm;
@@ -1513,20 +1532,6 @@ function render(t){
     ctx.restore();
     ctx.fillStyle=r.flash>0?"#ffffff":hs(h,100,82,.95);
     ctx.beginPath();ctx.arc(x,y,R*.2+beatPulse*1.5,0,TAU);ctx.fill();
-    if(r.kind==="mid"||r.kind==="heavy"){
-      const g=raidGate(r,t);
-      if(g.open){
-        ctx.save();ctx.strokeStyle=hs(h,100,82,.9);ctx.lineWidth=2;
-        ctx.beginPath();ctx.arc(x,y,R*1.14,0,TAU);ctx.stroke();ctx.restore();
-      }else{
-        ctx.save();ctx.strokeStyle=hs(h,100,76,.3+.55*(1-g.frac));ctx.lineWidth=1.6;
-        ctx.beginPath();ctx.arc(x,y,R*(1.05+1.15*g.frac),0,TAU);ctx.stroke();
-        ctx.strokeStyle=`rgba(170,200,255,${.45+.3*Math.sin(t*6)})`;ctx.lineWidth=1.4;ctx.setLineDash([5,5]);
-        ctx.beginPath();ctx.arc(x,y,R*1.0,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.restore();
-      }
-      if(r.shieldFlash>0){ctx.save();ctx.strokeStyle=`rgba(200,225,255,${r.shieldFlash*.9})`;ctx.lineWidth=2.5;
-        ctx.beginPath();ctx.arc(x,y,R*1.14,0,TAU);ctx.stroke();ctx.restore()}
-    }
     if(locked){
       const rr2=R+9+Math.sin(t*10)*1.5,L2=9;
       ctx.save();ctx.strokeStyle=hs(h,100,76,.95);ctx.lineWidth=2;
@@ -1776,7 +1781,7 @@ function buildTutSteps(tr){
    {t:-3.4,ttl:"STEP 1 ─ ノーツを叩く",txt:"ノーツが判定ラインに重なる瞬間に、そのレーンをタップ！"},
    {t:S("BUILD").start*bs,ttl:"STEP 2 ─ 敵を撃つ",txt:"敵と同じレーンをタップすると弾が当たる。近づくと LOCK ON が出るよ"},
    {t:S("CHORUS").start*bs,ttl:"STEP 3 ─ ビームで削る敵",txt:"水色の敵は弾が効かない。同じレーンで長押しするとビームが出る"},
-   {t:S("BREAK").start*bs,ttl:"STEP 4 ─ タタンで倒す敵",txt:"オレンジの敵は 表→裏 のタタン。輪が縮むのに合わせて タ・タン！"},
+   {t:S("BREAK").start*bs,ttl:"STEP 4 ─ 中型の敵は連射で落とす",txt:"オレンジの敵は2発当てればOK。タイミングは自由、どんどん撃って！"},
    {t:S("FINAL").start*bs,ttl:"STEP 5 ─ 実戦！",txt:"全部入り。敵弾は避けるか撃ち落とそう。チュートリアル中はダメージなし"},
    {t:S("OUTRO").start*bs,ttl:"おつかれさま！",txt:"基本はバッチリ。タイトルに戻って好きな曲で遊んでみよう"}];
   tutStepIdx=-1;
