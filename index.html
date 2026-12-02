@@ -385,7 +385,7 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
             </div>
             <div class="how">
               <svg viewBox="0 0 24 24" fill="none" stroke="#ff2e8a" stroke-width="1.6"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="#00e5ff"/><circle cx="12" cy="12" r="1.6" fill="#ffbe2e" stroke="none"/></svg>
-              <div><b>SHOOT ON THE BEAT</b><p>流れてくるノーツも敵も、同じレーンを表拍でタップすれば、レーンの途中にいても倒せる（判定ラインまで来なくていい）。タップは一番近い拍に吸着するので、拍の中でならいつ叩いてもOK。ただし叩けるのは1レーン1拍に1回まで。普通の敵は1回、中型は2〜3回、大型は5〜6回。水色の敵はレーンを合わせて長押しビームで削れ（撃破は次の拍に合う）</p></div>
+              <div><b>SHOOT ON THE BEAT</b><p>流れてくるノーツも敵も、表拍に合わせて同じレーンを撃てば倒せる。弾が届いたら消える（レーンの途中にいてもOK、判定ラインまで来なくていい）。拍じゃないタイミングで撃った弾はすり抜ける。効く弾は金色に光る。普通の敵は1発、中型は2〜3発、大型は5〜6発。水色の敵はレーンを合わせて長押しビームで削れ（撃破は次の拍に合う）</p></div>
             </div>
             <div class="how">
               <svg viewBox="0 0 24 24" fill="none" stroke="#ffbe2e" stroke-width="1.6"><path d="M13 2 5 13h5l-2 9 9-12h-5l1-8z" fill="rgba(255,190,46,.2)"/></svg>
@@ -1195,37 +1195,24 @@ function tap(lane,ai,aiNote){
   pressFlash[lane]=1;
   if(ship.lane!==lane){ship.lane=lane;if(!demoMode())sMove()}
   ship.tx=laneX(lane);
-  let beatJudged=false;
-  { // rhythm kill: a tap snaps to the nearest beat and hits the front-most thing IN THE TAPPED LANE
-    // (raider or note), wherever it is in the lane — nothing has to reach the judge line.
-    // One hit per lane per beat.
-    const tt=t-cfg.offset/1000-(ai?0:audioLatency()),bs=60/curTrack().bpm,bIdx=Math.round(tt/bs);
-    let tgt=null,tgtY=-1e9,holdR=null;
-    for(const r of raiders){if(r.dead||r.doomed||r.lane!==lane)continue;
-      if(r.kind==="hold"){if(!holdR)holdR=r;continue}
-      const ry=raiderY(r,t);if(ry>tgtY){tgtY=ry;tgt=r}}
-    let bn=null,bnY=-1e9;
-    for(const n of active){if(n.done||n.locked||n.lane!==lane)continue;
-      const ny=noteY(n,t);if(ny<M.top)continue;
-      if(ny>bnY){bnY=ny;bn=n}}
-    if(bn&&bnY>tgtY){
-      if(lastBeatKill[lane]!==bIdx){lastBeatKill[lane]=bIdx;judge(bn,0);beatJudged=true}
-    }else if(tgt){
-      if(lastBeatKill[lane]!==bIdx){lastBeatKill[lane]=bIdx;hitRaider(tgt,{x:laneX(lane),y:tgtY,ft:t})}
-    }else if(holdR&&t-holdR.lastHint>1.5){holdR.lastHint=t;popup(laneX(lane),raiderY(holdR,t)-holdR.r-16,"ビームで削れ!",COL.cyan,12,"レーンを合わせて長押し")}
-  }
   if(t-lastFire<(ai?.09:.105))return;
   lastFire=t;
   if(jammed&&!demoMode())return;
-  let judged=beatJudged;
-  if(aiNote){judge(aiNote,(Math.random()-.5)*.04);judged=true}
-  else{let bo=1e9,target=null;
-    for(const n of active)if(n.lane===lane&&!n.done&&!n.locked){
-      const o=t-n.t-cfg.offset/1000;
-      if(Math.abs(o)<=JUDGE.GOOD&&Math.abs(o)<Math.abs(bo)){target=n;bo=o}}
-    if(target){judge(target,bo);judged=true}}
-  if(!judged&&!demoMode()&&earlyHints<3&&active.some(n=>n.lane===lane&&!n.done&&n.t-t>JUDGE.GOOD&&n.t-t<approach)){earlyHints++;popup(ship.x,M.shipY-56,"EARLY",COL.mut,13,"表拍に合わせて撃て")}
-  bullets.push({x:laneX(lane),y:M.shipY-16,lane,off:0,dead:false,ft:t,noHeat:judged});
+  if(aiNote)judge(aiNote,(Math.random()-.5)*.04); // demo AI only: it taps notes directly
+  // A shot can only erase notes and raiders if it was fired ON the beat (within a quarter beat
+  // of a beat point, audio latency corrected). An off-beat shot flies through them.
+  // The bullet does the erasing when it arrives — nothing dies at tap time.
+  const tt=t-cfg.offset/1000-(ai?0:audioLatency()),bs2=60/curTrack().bpm;
+  const onBeat=ai?true:Math.abs(tt/bs2-Math.round(tt/bs2))<=.25;
+  if(!demoMode()){
+    let frontHold=null;
+    for(const r of raiders){if(r.dead||r.doomed||r.lane!==lane)continue;
+      if(r.kind==="hold"&&(!frontHold||raiderY(r,t)>raiderY(frontHold,t)))frontHold=r}
+    if(frontHold&&t-frontHold.lastHint>1.5){frontHold.lastHint=t;popup(laneX(lane),raiderY(frontHold,t)-frontHold.r-16,"ビームで削れ!",COL.cyan,12,"レーンを合わせて長押し")}
+    else if(!onBeat&&earlyHints<3&&(active.some(n=>n.lane===lane&&!n.done)||raiders.some(r=>!r.dead&&r.lane===lane))){
+      earlyHints++;popup(ship.x,M.shipY-56,"OFF BEAT",COL.red,13,"表拍で撃て")}
+  }
+  bullets.push({x:laneX(lane),y:M.shipY-16,lane,off:0,dead:false,ft:t,live:onBeat,noHeat:false});
   muzzle=.07;sShot(lane);
 }
 function addHeat(v){
@@ -1310,6 +1297,15 @@ function updateGame(t,dt){
         sHit("good",b.lane);
         break;
       }
+    }
+    if(!consumed&&b.live){
+      let hitY=-1e9,hitN=null,hitR=null;
+      for(const n of active){if(n.done||n.locked||n.lane!==b.lane)continue;
+        const ny=noteY(n,t);if(ny<=prevY+34&&ny>=b.y-34&&ny>hitY){hitY=ny;hitN=n;hitR=null}}
+      for(const r of raiders){if(r.dead||r.doomed||r.kind==="hold"||r.lane!==b.lane)continue;
+        const ry=raiderY(r,t);if(ry<=prevY+r.r&&ry>=b.y-r.r&&ry>hitY){hitY=ry;hitR=r;hitN=null}}
+      if(hitN){judge(hitN,0);consumed=true}
+      else if(hitR){hitRaider(hitR,{x:b.x,y:hitY,ft:t});consumed=true}
     }
     if(consumed)b.dead=true;
     else if(b.y<M.top-30){b.dead=true;spawnParticles(b.x,M.top+8,laneHue(b.lane),4,90);if(!b.noHeat)addHeat(26)}
@@ -1586,8 +1582,8 @@ function render(t){
   }
   // bullets
   for(const b of bullets){
-    const h=laneHue(b.lane);
-    drawGlow(b.x,b.y,14,h,.55);
+    const h=b.live?45:laneHue(b.lane);
+    drawGlow(b.x,b.y,b.live?22:14,h,b.live?.85:.55);
     ctx.save();ctx.globalCompositeOperation="lighter";
     const tg=ctx.createLinearGradient(0,b.y,0,b.y+26);
     tg.addColorStop(0,hs(h,100,85,.95));tg.addColorStop(1,hs(h,100,60,0));
@@ -1788,10 +1784,10 @@ function genTutRaiders(tr){
 function buildTutSteps(tr){
   const S=n=>tr.sections.find(x=>x.name===n),bs=tr.barSec;
   tutSteps=[
-   {t:-3.4,ttl:"STEP 1 ─ ノーツを叩く",txt:"流れてくるノーツは、表拍に合わせて同じレーンをタップすれば、途中にいても倒せる！"},
-   {t:S("BUILD").start*bs,ttl:"STEP 2 ─ 敵はタップで倒す",txt:"敵と同じレーンをタップ！ 拍の中でならいつでも当たる（1拍に1回まで）。レーンの途中にいてもOK"},
+   {t:-3.4,ttl:"STEP 1 ─ ノーツを撃つ",txt:"流れてくるノーツは、表拍に合わせて同じレーンを撃とう。弾が届いたら消える！"},
+   {t:S("BUILD").start*bs,ttl:"STEP 2 ─ 敵も弾で倒す",txt:"敵も同じ。表拍で撃った弾だけが当たる。拍じゃないタイミングの弾はすり抜ける"},
    {t:S("CHORUS").start*bs,ttl:"STEP 3 ─ ビームで削る敵",txt:"水色の敵は表拍タップが効かない。同じレーンで長押しするとビームが出る"},
-   {t:S("BREAK").start*bs,ttl:"STEP 4 ─ 中型の敵は2拍かけて倒す",txt:"オレンジの敵は2回タップでOK。1拍に1回までだから、次の拍でもう1回叩こう"},
+   {t:S("BREAK").start*bs,ttl:"STEP 4 ─ 中型の敵は2拍かけて倒す",txt:"オレンジの敵は表拍の弾を2発当てればOK。次の拍でもう1発撃とう"},
    {t:S("FINAL").start*bs,ttl:"STEP 5 ─ 実戦！",txt:"全部入り。敵弾は避けるか撃ち落とそう。チュートリアル中はダメージなし"},
    {t:S("OUTRO").start*bs,ttl:"おつかれさま！",txt:"基本はバッチリ。タイトルに戻って好きな曲で遊んでみよう"}];
   tutStepIdx=-1;
