@@ -951,6 +951,10 @@ function sFanfare(clear){if(!AC||cfg.muted)return;const t0=AC.currentTime+.05,tr
 function genRaiders(tr,diffKey){
   const rng=mulberry32(hashStr(tr.id+":raid:"+diffKey));
   const plan=[];let lastLane=-1;
+  { // first contact at 7s: a plain raider early, so the enemy system is visible right away
+    const lane=Math.floor(rng()*7);lastLane=lane;
+    plan.push({t:7,lane,kind:"norm",hp:1,travel:11.5,fireInt:2.9});
+  }
   const push=(sec,bar,kind)=>{
     let lane=Math.floor(rng()*7);
     if(lane===lastLane)lane=(lane+1+Math.floor(rng()*6))%7;
@@ -1480,7 +1484,7 @@ function render(t){
     ctx.lineWidth=2;ctx.strokeStyle=hs(h,95,64,.95);ctx.fillStyle=hs(h,90,55,.18);
     ctx.beginPath();
     if(n.type==="drone"){for(let i=0;i<6;i++){const a=i/6*TAU;i?ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r):ctx.moveTo(r,0)}ctx.closePath()}
-    else if(n.type==="pulse"){ctx.moveTo(0,-r);ctx.lineTo(r*.8,0);ctx.lineTo(0,r);ctx.lineTo(-r*.8,0);ctx.closePath()}
+    else if(n.type==="pulse"||n.type==="gold"){ctx.moveTo(0,-r);ctx.lineTo(r*.8,0);ctx.lineTo(0,r);ctx.lineTo(-r*.8,0);ctx.closePath()}
     else{for(let i=0;i<16;i++){const a=i/16*TAU,rr2=i%2?r*.5:r;i?ctx.lineTo(Math.cos(a)*rr2,Math.sin(a)*rr2):ctx.moveTo(rr2,0)}ctx.closePath()}
     ctx.fill();ctx.stroke();
     ctx.rotate(-t*1.4);
