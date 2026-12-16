@@ -317,6 +317,30 @@ a:hover{text-decoration:underline}
 .stepper .sc output{min-width:42px;text-align:center;font-family:var(--disp);font-weight:700;font-size:12px;
   font-variant-numeric:tabular-nums;color:var(--ink);border-left:1px solid var(--line-2);border-right:1px solid var(--line-2);
   line-height:23px}
+.stepper .sc button.wide{width:auto;padding:0 10px;font-family:var(--disp);font-weight:700;font-size:11px}
+.vol-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.slider-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);background:var(--card)}
+.slider-row .sl{line-height:1.25;min-width:62px}
+.slider-row .sl b{display:block;font-family:var(--disp);font-size:9.5px;font-weight:700;letter-spacing:.16em;color:var(--ink)}
+.slider-row .sl span{font-size:8.5px;color:var(--ink-3)}
+.slider-row input[type=range]{flex:1;min-width:0;accent-color:var(--ink);height:20px;cursor:pointer}
+.slider-row output{min-width:42px;text-align:right;font-family:var(--disp);font-weight:700;font-size:12px;
+  font-variant-numeric:tabular-nums;color:var(--ink)}
+.keys-box{padding:7px 10px 8px;border:1px solid var(--line);background:var(--card)}
+.keys-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.keys-head .sl{line-height:1.25}
+.keys-head .sl b{display:block;font-family:var(--disp);font-size:9.5px;font-weight:700;letter-spacing:.16em;color:var(--ink)}
+.keys-head .sl span{font-size:8.5px;color:var(--ink-3)}
+.keys-head button{flex:0 0 auto;border:1px solid var(--line-2);background:var(--card);font-family:var(--jp);
+  font-size:9px;padding:4px 9px;cursor:pointer;color:var(--ink)}
+.keys-head button:hover{background:var(--ink);color:#fff}
+.kb-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.kb-grid button{padding:7px 0;border:1px solid var(--line-2);background:var(--card-2);
+  font-family:var(--disp);font-weight:700;font-size:11px;color:var(--ink);cursor:pointer;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kb-grid button:hover{background:var(--ink);color:#fff}
+.kb-grid button.capturing{background:var(--ink);color:#fff}
+.keys-hint{font-size:8.5px;color:var(--ink-3);margin-top:5px;line-height:1.5}
 
 /* note legend */
 .legend-wrap{display:flex;flex-direction:column;gap:2px}
@@ -443,7 +467,7 @@ a:hover{text-decoration:underline}
   .logo-jp{font-size:42px}
   .logo-tag{letter-spacing:.14em;font-size:8px;padding:3px 9px}
   #tracks{grid-template-columns:1fr}
-  .step-row{grid-template-columns:1fr}
+  .step-row,.vol-row{grid-template-columns:1fr}
   .r-grid{grid-template-columns:1fr}
   .r-cell{border-left:none}
   .r-cell.big{grid-column:auto}
@@ -599,6 +623,42 @@ a:hover{text-decoration:underline}
                   <div class="sc"><button type="button" id="ofsMinus" aria-label="補正を減らす">−</button><output id="ofsVal">±0ms</output><button type="button" id="ofsPlus" aria-label="補正を増やす">＋</button></div>
                 </div>
               </div>
+              <div class="slider-row">
+                <div class="sl"><b>TIMING DETAIL</b><span>微調整スライダー</span></div>
+                <input type="range" id="ofsSlider" min="-120" max="120" step="1" value="0" aria-label="判定タイミング補正（ms）">
+              </div>
+              <div class="vol-row">
+                <div class="slider-row">
+                  <div class="sl"><b>MUSIC VOL</b><span>楽曲の音量</span></div>
+                  <input type="range" id="volMus" min="0" max="100" step="1" value="80" aria-label="楽曲の音量">
+                  <output id="volMusVal">80</output>
+                </div>
+                <div class="slider-row">
+                  <div class="sl"><b>SFX VOL</b><span>効果音の音量</span></div>
+                  <input type="range" id="volSfx" min="0" max="100" step="1" value="90" aria-label="効果音の音量">
+                  <output id="volSfxVal">90</output>
+                </div>
+              </div>
+              <div class="keys-box">
+                <div class="keys-head">
+                  <div class="sl"><b>LANE KEYS</b><span>レーン移動＋射撃のキー（左から1〜7レーン）</span></div>
+                  <button type="button" id="btnKeysReset">既定に戻す</button>
+                </div>
+                <div class="kb-grid" id="kbGrid">
+                  <button type="button" data-lane="0" id="kb0">A</button>
+                  <button type="button" data-lane="1" id="kb1">S</button>
+                  <button type="button" data-lane="2" id="kb2">D</button>
+                  <button type="button" data-lane="3" id="kb3">F</button>
+                  <button type="button" data-lane="4" id="kb4">J</button>
+                  <button type="button" data-lane="5" id="kb5">K</button>
+                  <button type="button" data-lane="6" id="kb6">L</button>
+                </div>
+                <div class="keys-hint" id="keysHint">キーを押したいレーンをクリックしてから、割り当てたいキーを押してください。Esc でキャンセル、数字の 1〜7 は常時使えます。</div>
+              </div>
+              <div class="stepper">
+                <div class="sl"><b>SCREEN SHAKE</b><span>撃破時の画面の揺れ</span></div>
+                <div class="sc"><button type="button" id="btnShake" class="wide" aria-pressed="true">ON</button></div>
+              </div>
             </div>
 
             <div class="legend-wrap mobile-only">
@@ -615,7 +675,7 @@ a:hover{text-decoration:underline}
               <summary>くわしいルール</summary>
               <p>流れてくるノーツも敵も、表拍に合わせて同じレーンを撃てば倒せます。弾が届いたら消える（レーンの途中にいてもOK、判定ラインまで来なくていい）。拍じゃないタイミングで撃った弾はすり抜けます。効く弾は金色に光る。普通の敵は1発、中型は2〜3発、大型は5〜6発。水色の敵はレーンを合わせて長押しビームで削れます（撃破は次の拍に合う）。</p>
             </details>
-            <div class="mobile-keys">タップ＝レーン移動＋1発射撃 ／ キーボードは A S D F J K L ・ 1〜7 ／ Esc・P でポーズ、M でミュート</div>
+            <div class="mobile-keys" id="keysGuide">タップ＝レーン移動＋1発射撃 ／ キーボードは A S D F J K L ・ 1〜7 ／ Esc・P でポーズ、M でミュート</div>
 
             <p class="credit">全楽曲は本作のためのオリジナル生成サウンド（著作権フリー）。<br>Web Audio API によりリアルタイム合成 ─ 撃破音がそのまま楽曲の和音になります。</p>
             <nav class="credit links" aria-label="Mifronのブラウザゲーム">
@@ -694,6 +754,9 @@ a:hover{text-decoration:underline}
           <dt>難易度</dt><dd id="sysDiff">NORMAL</dd>
           <dt>スクロール速度</dt><dd id="sysSpd">3</dd>
           <dt>判定補正</dt><dd id="sysOfs">±0ms</dd>
+          <dt>音量 MUSIC / SFX</dt><dd><span id="sysMus">80</span> / <span id="sysSfx">90</span></dd>
+          <dt>レーンキー</dt><dd id="sysKeys">A S D F J K L</dd>
+          <dt>画面の揺れ</dt><dd id="sysShake">ON</dd>
           <dt>レーン数</dt><dd>7</dd>
           <dt>射撃</dt><dd>1発 / タップ</dd>
         </dl>
@@ -725,7 +788,8 @@ const TAU=Math.PI*2;
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 const mtof=m=>440*Math.pow(2,(m-69)/12);
-const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const RM_MEDIA=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let RM=RM_MEDIA; // effective flag: OS reduced-motion, or user turned SCREEN SHAKE off
 function loadJSON(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function saveJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 
@@ -734,7 +798,27 @@ const HUES=[187,211,235,258,282,306,330];
 const laneHue=i=>HUES[clamp(i,0,6)];
 const hs=(h,s,l,a)=>`hsla(${h},${s}%,${l}%,${a})`;
 const COL={perfect:"#ffbe2e",great:"#00e5ff",good:"#8dff3a",miss:"#ff3b4d",cyan:"#00e5ff",mag:"#ff2e8a",amber:"#ffbe2e",acid:"#8dff3a",red:"#ff3b4d",peri:"#8b8bff",ink:"#f2ecff",mut:"#9d92c9"};
-const KEYS=["A","S","D","F","J","K","L"];
+const DEFAULT_KEYS=["KeyA","KeyS","KeyD","KeyF","KeyJ","KeyK","KeyL"];
+const RESERVED_KEYS=new Set(["Escape","KeyP","KeyM","Enter","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","Tab","Backspace"]);
+function isUsableKey(c){return typeof c==="string"&&c.length>0&&!RESERVED_KEYS.has(c)&&!/^(Control|Shift|Alt|Meta)/.test(c)}
+function prettyKey(code){
+  if(!code)return "?";
+  if(code.startsWith("Key"))return code.slice(3);
+  if(code.startsWith("Digit"))return code.slice(5);
+  if(code.startsWith("Numpad"))return "Num"+code.slice(6);
+  const map={ArrowLeft:"←",ArrowRight:"→",ArrowUp:"↑",ArrowDown:"↓",Space:"SPACE",Escape:"ESC",Enter:"ENTER",Backspace:"⌫"};
+  return map[code]||code;
+}
+function normalizeKeys(k){
+  const out=[],src=Array.isArray(k)?k:[];
+  for(let i=0;i<7;i++){
+    let c=src[i];
+    if(!isUsableKey(c)||out.includes(c))c=DEFAULT_KEYS[i];
+    if(out.includes(c))c=DEFAULT_KEYS.find(d=>isUsableKey(d)&&!out.includes(d))||DEFAULT_KEYS[i];
+    out.push(c);
+  }
+  return out;
+}
 const JUDGE={P:.070,G:.130,GOOD:.190};
 const BASE={perfect:1000,great:600,good:300};
 const DIFFS={
@@ -746,9 +830,19 @@ DIFFS.tutorial={label:"TUTORIAL",approach:2.6,dmg:0,minGap:4,laneGap:8,runMax:1,
 const FEVER_AT=30;
 
 /* ================= config / records ================= */
-const cfg=Object.assign({diff:"normal",speed:3,offset:0,muted:false,track:"canon"},loadJSON("otogun_cfg_v1",{}));
-cfg.speed=clamp(cfg.speed|0||3,1,5); cfg.offset=clamp(cfg.offset|0,-120,120);
+const cfg=Object.assign({diff:"normal",speed:3,offset:0,muted:false,track:"canon",volMus:80,volSfx:90,shake:true,keys:DEFAULT_KEYS.slice()},loadJSON("otogun_cfg_v1",{}));
+{ const fin=(v,d)=>{const n=Number(v);return isFinite(n)?n:d};
+  const sp=fin(cfg.speed,3); cfg.speed=clamp(Math.round(sp*2)/2,1,5);
+  cfg.offset=clamp(Math.round(fin(cfg.offset,0)),-120,120);
+  cfg.volMus=clamp(Math.round(fin(cfg.volMus,80)),0,100);
+  cfg.volSfx=clamp(Math.round(fin(cfg.volSfx,90)),0,100); }
+cfg.shake=cfg.shake!==false;
+cfg.keys=normalizeKeys(cfg.keys);
+RM=RM_MEDIA||!cfg.shake;
 if(!DIFFS[cfg.diff])cfg.diff="normal";
+const laneKeyLabel=i=>prettyKey(cfg.keys[i]);
+const fmtSpeed=v=>String(Math.round(v*10)/10);
+const fmtOffset=v=>(v>0?"+":v<0?"−":"±")+Math.abs(v)+"ms";
 const bests=loadJSON("otogun_best_v1",{});
 const saveCfg=()=>saveJSON("otogun_cfg_v1",cfg);
 
@@ -913,11 +1007,11 @@ function initAudio(){
   const comp=AC.createDynamicsCompressor();
   comp.threshold.value=-14;comp.knee.value=20;comp.ratio.value=3.5;comp.attack.value=.004;comp.release.value=.18;
   master.connect(comp);comp.connect(AC.destination);
-  musicBus=g(.8);musicBus.connect(master);
+  musicBus=g(cfg.volMus/100);musicBus.connect(master);
   songDry=g(1);songDry.connect(musicBus);
   duckBus=g(1);duckBus.connect(songDry);
   drumBus=g(.95);drumBus.connect(songDry);
-  sfxBus=g(.9);sfxBus.connect(master);
+  sfxBus=g(cfg.volSfx/100);sfxBus.connect(master);
   // reverb
   const len=Math.floor(AC.sampleRate*1.7),imp=AC.createBuffer(2,len,AC.sampleRate);
   for(let c=0;c<2;c++){const d=imp.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.4)}
@@ -932,6 +1026,12 @@ function initAudio(){
   for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1; noiseBuf=nb;
   if(AC.state==="suspended")AC.resume();
   return true;
+}
+function applyVolumes(){
+  if(!AC||!musicBus||!sfxBus)return;
+  const t=AC.currentTime;
+  musicBus.gain.setTargetAtTime(cfg.volMus/100,t,.02);
+  sfxBus.gain.setTargetAtTime(cfg.volSfx/100,t,.02);
 }
 function NG(t,dur){const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;s.start(t,Math.random()*.4);s.stop(t+dur+.06);return s}
 function eg(t,a,peak,end){const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(Math.max(.001,peak),t+a);g.gain.exponentialRampToValueAtTime(.0001,end);return g}
@@ -1920,7 +2020,7 @@ function render(t){
     if(pr>.02)drawGlow(x+M.laneW/2,y+hh/2,M.laneW*.8,h,pr*.4);
     ctx.fillStyle=hs(h,95,76,.95);ctx.textAlign="center";
     ctx.font=`700 ${clamp(M.laneW*.3,13,19)}px "Chakra Petch",sans-serif`;
-    ctx.fillText(KEYS[i],x+M.laneW/2,y+hh*.56);
+    ctx.fillText(laneKeyLabel(i),x+M.laneW/2,y+hh*.56);
     ctx.fillStyle=hs(h,60,70,.55);ctx.font=`600 8px "Chakra Petch",sans-serif`;
     ctx.fillText(String(i+1),x+M.laneW/2,y+hh*.85);
     ctx.fillStyle=hs(h,95,65,.5+pr*.5);
@@ -2161,13 +2261,32 @@ function refreshNowPlaying(){
   $("npTitle").textContent=tr.title;
   $("npMeta").textContent=tr.jp+" ・ "+tr.bpm+" BPM ・ "+fmtTime(tr.dur);
 }
+let rebindingLane=-1;
 function applyCfgUI(){
   document.querySelectorAll("#segDiff button").forEach(b=>b.classList.toggle("on",b.dataset.d===cfg.diff));
-  $("spdVal").textContent=String(cfg.speed);
-  $("ofsVal").textContent=(cfg.offset>0?"+":cfg.offset<0?"−":"±")+Math.abs(cfg.offset)+"ms";
+  $("spdVal").textContent=fmtSpeed(cfg.speed);
+  $("ofsVal").textContent=fmtOffset(cfg.offset);
+  $("ofsSlider").value=String(cfg.offset);
+  $("volMus").value=String(cfg.volMus);
+  $("volSfx").value=String(cfg.volSfx);
+  $("volMusVal").textContent=String(cfg.volMus);
+  $("volSfxVal").textContent=String(cfg.volSfx);
+  RM=RM_MEDIA||!cfg.shake;
+  $("btnShake").textContent=RM_MEDIA?"OFF":(cfg.shake?"ON":"OFF");
+  $("btnShake").setAttribute("aria-pressed",String(cfg.shake&&!RM_MEDIA));
+  $("sysShake").textContent=RM_MEDIA?"OFF（OS設定）":(cfg.shake?"ON":"OFF");
+  document.querySelectorAll("#kbGrid button").forEach(b=>{
+    const i=+b.dataset.lane;
+    b.textContent=rebindingLane===i?"…":laneKeyLabel(i);
+    b.classList.toggle("capturing",rebindingLane===i);
+  });
+  $("sysKeys").textContent=cfg.keys.map(prettyKey).join(" ");
+  $("keysGuide").textContent="タップ＝レーン移動＋1発射撃 ／ キーボードは "+cfg.keys.map(prettyKey).join(" ")+" ・ 1〜7 ／ Esc・P でポーズ、M でミュート";
   $("sysDiff").textContent=DIFFS[cfg.diff].label;
-  $("sysSpd").textContent=String(cfg.speed);
+  $("sysSpd").textContent=fmtSpeed(cfg.speed);
   $("sysOfs").textContent=$("ofsVal").textContent;
+  $("sysMus").textContent=String(cfg.volMus);
+  $("sysSfx").textContent=String(cfg.volSfx);
   $("diffTag").textContent=DIFFS[cfg.diff].label;
 }
 function setMuted(m){
@@ -2183,14 +2302,27 @@ function setMuted(m){
 }
 
 /* ================= input ================= */
-const KEYMAP={KeyA:0,KeyS:1,KeyD:2,KeyF:3,KeyJ:4,KeyK:5,KeyL:6,
-  Digit1:0,Digit2:1,Digit3:2,Digit4:3,Digit5:4,Digit6:5,Digit7:6};
+function laneForCode(c){
+  const i=cfg.keys.indexOf(c); if(i>=0)return i;
+  const m=/^Digit([1-7])$/.exec(c); return m?+m[1]-1:-1; // 1〜7 は割り当て変更後も常時有効
+}
 const heldKeys=new Set(),heldPtrs=new Set();
 const syncHold=()=>{holding=heldKeys.size>0||heldPtrs.size>0};
 function moveShip(lane){if(ship.lane!==lane)ship.lane=lane;ship.tx=laneX(lane)}
 window.addEventListener("keydown",e=>{
-  if(e.repeat)return;
   const c=e.code;
+  if(rebindingLane>=0){ // lane-key capture: next usable key wins this lane, Esc cancels
+    e.preventDefault();
+    if(c==="Escape"){rebindingLane=-1;applyCfgUI()}
+    else if(!e.repeat&&isUsableKey(c)){
+      const dup=cfg.keys.indexOf(c);
+      if(dup>=0&&dup!==rebindingLane){const tmp=cfg.keys[dup];cfg.keys[dup]=cfg.keys[rebindingLane];cfg.keys[rebindingLane]=tmp}
+      else cfg.keys[rebindingLane]=c;
+      rebindingLane=-1;cfg.keys=normalizeKeys(cfg.keys);saveCfg();applyCfgUI();sUI();
+    }
+    return;
+  }
+  if(e.repeat)return;
   if(c==="KeyM"){setMuted(!cfg.muted);e.preventDefault();return}
   if(state==="title"){
     if(c==="Enter"){startStage();e.preventDefault()}
@@ -2208,9 +2340,10 @@ window.addEventListener("keydown",e=>{
     if(state==="pause")resumeGame();else pauseGame();
     e.preventDefault();return;
   }
-  if(KEYMAP[c]!==undefined&&(state==="play"||state==="countdown")){
+  const lane=laneForCode(c);
+  if(lane>=0&&(state==="play"||state==="countdown")){
     heldKeys.add(c);syncHold();
-    initAudio();tap(KEYMAP[c]);e.preventDefault();
+    initAudio();tap(lane);e.preventDefault();
   }
 });
 window.addEventListener("keyup",e=>{if(heldKeys.delete(e.code))syncHold()});
@@ -2245,10 +2378,20 @@ document.querySelectorAll("#segDiff button").forEach(b=>b.addEventListener("clic
   cfg.diff=b.dataset.d;saveCfg();applyCfgUI();refreshBests();sUI();
   if(state==="title")resetDemo();
 }));
-$("spdMinus").addEventListener("click",()=>{cfg.speed=clamp(cfg.speed-1,1,5);saveCfg();applyCfgUI();sUI()});
-$("spdPlus").addEventListener("click",()=>{cfg.speed=clamp(cfg.speed+1,1,5);saveCfg();applyCfgUI();sUI()});
-$("ofsMinus").addEventListener("click",()=>{cfg.offset=clamp(cfg.offset-5,-120,120);saveCfg();applyCfgUI();sUI()});
-$("ofsPlus").addEventListener("click",()=>{cfg.offset=clamp(cfg.offset+5,-120,120);saveCfg();applyCfgUI();sUI()});
+$("spdMinus").addEventListener("click",e=>{cfg.speed=clamp(cfg.speed-.5,1,5);saveCfg();applyCfgUI();sUI();e.currentTarget.blur()});
+$("spdPlus").addEventListener("click",e=>{cfg.speed=clamp(cfg.speed+.5,1,5);saveCfg();applyCfgUI();sUI();e.currentTarget.blur()});
+$("ofsMinus").addEventListener("click",e=>{cfg.offset=clamp(cfg.offset-5,-120,120);saveCfg();applyCfgUI();sUI();e.currentTarget.blur()});
+$("ofsPlus").addEventListener("click",e=>{cfg.offset=clamp(cfg.offset+5,-120,120);saveCfg();applyCfgUI();sUI();e.currentTarget.blur()});
+$("ofsSlider").addEventListener("input",e=>{cfg.offset=clamp(Math.round(+e.target.value)||0,-120,120);saveCfg();applyCfgUI()});
+$("ofsSlider").addEventListener("change",()=>sUI());
+$("volMus").addEventListener("input",e=>{cfg.volMus=clamp(Math.round(+e.target.value)||0,0,100);saveCfg();applyCfgUI();applyVolumes()});
+$("volSfx").addEventListener("input",e=>{cfg.volSfx=clamp(Math.round(+e.target.value)||0,0,100);saveCfg();applyCfgUI();applyVolumes()});
+$("volSfx").addEventListener("change",()=>sUI());
+document.querySelectorAll("#kbGrid button").forEach(b=>b.addEventListener("click",e=>{
+  const i=+b.dataset.lane; rebindingLane=rebindingLane===i?-1:i; applyCfgUI(); e.currentTarget.blur();
+}));
+$("btnKeysReset").addEventListener("click",e=>{cfg.keys=DEFAULT_KEYS.slice();rebindingLane=-1;saveCfg();applyCfgUI();sUI();e.currentTarget.blur()});
+$("btnShake").addEventListener("click",e=>{cfg.shake=!cfg.shake;saveCfg();applyCfgUI();sUI();e.currentTarget.blur()});
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden&&(state==="play"||state==="countdown"))pauseGame();
 });
