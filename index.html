@@ -550,7 +550,7 @@ a:hover{text-decoration:underline}
         </ul>
         <details class="more">
           <summary>くわしいルール</summary>
-          <p>流れてくるノーツも敵も、表拍に合わせて同じレーンを撃てば倒せます。弾が届いたら消える（レーンの途中にいてもOK）。拍じゃないタイミングで撃った弾はすり抜けます。効く弾は金色に光る。普通の敵は1発、中型は2〜3発、大型は5〜6発。水色の敵はレーンを合わせて長押しビームで削れます。</p>
+          <p>流れてくるノーツも敵も、表拍に合わせて同じレーンを撃てば倒せます。ビームは撃った瞬間に当たる（弾の移動時間なし）。拍じゃないタイミングで撃ったビームはすり抜けます。効くビームは金色に光る。普通の敵は1発、中型は2〜3発、大型は5〜6発。水色の敵はレーンを合わせて長押しビームで削れます。</p>
         </details>
       </section>
 
@@ -673,7 +673,7 @@ a:hover{text-decoration:underline}
             </div>
             <details class="more mobile-only">
               <summary>くわしいルール</summary>
-              <p>流れてくるノーツも敵も、表拍に合わせて同じレーンを撃てば倒せます。弾が届いたら消える（レーンの途中にいてもOK、判定ラインまで来なくていい）。拍じゃないタイミングで撃った弾はすり抜けます。効く弾は金色に光る。普通の敵は1発、中型は2〜3発、大型は5〜6発。水色の敵はレーンを合わせて長押しビームで削れます（撃破は次の拍に合う）。</p>
+              <p>流れてくるノーツも敵も、表拍に合わせて同じレーンを撃てば倒せます。ビームは撃った瞬間に当たる（レーンの途中にいる敵もOK、判定ラインまで来なくていい）。拍じゃないタイミングで撃ったビームはすり抜けます。効くビームは金色に光る。普通の敵は1発、中型は2〜3発、大型は5〜6発。水色の敵はレーンを合わせて長押しビームで削れます（撃破は次の拍に合う）。</p>
             </details>
             <div class="mobile-keys" id="keysGuide">タップ＝レーン移動＋1発射撃 ／ キーボードは A S D F J K L ・ 1〜7 ／ Esc・P でポーズ、M でミュート</div>
 
@@ -1334,7 +1334,7 @@ function hitRaider(r,b){
   if(r.hp<=0)killRaider(r);
   else{
     sHit("great",r.lane);
-    if(!demoMode())popup(x,y-r.r-16,"あと"+r.hp+"発",COL.ink,12,null);
+    if(!demoMode())popup(x,y-r.r-16,"あと"+r.hp+"回",COL.ink,12,null);
   }
 }
 function crashRaider(r,demo){
@@ -1425,7 +1425,7 @@ const app=$("app"),stage=$("stage"),cv=$("cv"),ctx=cv.getContext("2d");
 let state="title",prevState="play";
 let curTrackId=cfg.track;if(!TRACKS.find(t=>t.id===curTrackId))curTrackId=TRACKS[0].id;
 const curTrack=()=>TRACKS.find(t=>t.id===curTrackId);
-let chart=[],spawnIdx=0,active=[],bullets=[],particles=[],rings=[],popups=[],barriers=[];
+let chart=[],spawnIdx=0,active=[],beams=[],particles=[],rings=[],popups=[],barriers=[];
 let raiders=[],eshots=[],raidPlan=[],raidIdx=0,raidKills=0,lastAiRaid=-9;
 let holding=false,beamR=null;
 let stats={perfect:0,great:0,good:0,miss:0};
@@ -1499,7 +1499,7 @@ function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h
 
 /* ================= entities & gameplay ================= */
 function resetEntities(){
-  spawnIdx=0;active=[];bullets=[];particles=[];rings=[];popups=[];barriers=[];
+  spawnIdx=0;active=[];beams=[];particles=[];rings=[];popups=[];barriers=[];
   raiders=[];eshots=[];raidIdx=0;raidKills=0;lastAiRaid=-9;
   stats={perfect:0,great:0,good:0,miss:0};
   score=0;combo=0;maxCombo=0;hp=100;heat=0;jammed=false;fever=false;
@@ -1528,7 +1528,8 @@ function tap(lane,ai,aiNote){
   if(aiNote)judge(aiNote,(Math.random()-.5)*.04); // demo AI only: it taps notes directly
   // A shot can only erase notes and raiders if it was fired ON the beat (within a quarter beat
   // of a beat point, audio latency corrected). An off-beat shot flies through them.
-  // The bullet does the erasing when it arrives — nothing dies at tap time.
+  // Hitscan beam: the hit resolves NOW, at tap time — no projectile travel delay, so a shot
+  // fired exactly on the beat connects exactly on the beat.
   const tt=t-cfg.offset/1000-(ai?0:audioLatency()),bs2=60/curTrack().bpm;
   const onBeat=ai?true:Math.abs(tt/bs2-Math.round(tt/bs2))<=.25;
   if(!demoMode()){
@@ -1539,7 +1540,26 @@ function tap(lane,ai,aiNote){
     else if(!onBeat&&earlyHints<3&&(active.some(n=>n.lane===lane&&!n.done)||raiders.some(r=>!r.dead&&r.lane===lane))){
       earlyHints++;popup(ship.x,M.shipY-56,"OFF BEAT",COL.red,13,"表拍で撃て")}
   }
-  bullets.push({x:laneX(lane),y:M.shipY-16,lane,off:0,dead:false,ft:t,live:onBeat,noHeat:false});
+  // Beam shot: front-most (lowest) eligible thing in the lane absorbs it, instantly.
+  // Enemy shots can be zapped by any beam; notes/raiders only by an on-beat (live) beam.
+  // Hold-type raiders are pierced, as bullets used to pierce them.
+  const muzzleY=M.shipY-16;
+  let endY=M.top-10,hitY=-1e9,hitE=null,hitN=null,hitR=null;
+  for(const e of eshots){if(e.dead||e.lane!==lane||e.y>muzzleY+18)continue;
+    if(e.y>hitY){hitY=e.y;hitE=e;hitN=null;hitR=null}}
+  if(onBeat){
+    for(const n of active){if(n.done||n.locked||n.lane!==lane)continue;
+      const ny=noteY(n,t);if(ny<=muzzleY+18&&ny>hitY){hitY=ny;hitN=n;hitR=null;hitE=null}}
+    for(const r of raiders){if(r.dead||r.doomed||r.kind==="hold"||r.lane!==lane)continue;
+      const ry=raiderY(r,t);if(ry<=muzzleY+18&&ry>hitY){hitY=ry;hitR=r;hitN=null;hitE=null}}
+  }
+  if(hitE){hitE.dead=true;endY=hitE.y;spawnParticles(laneX(lane),hitE.y,350,8,160);
+    if(!demoMode()){score+=100;popup(laneX(lane),hitE.y-14,"INTERCEPT +100",COL.cyan,12,null)}
+    sHit("good",lane)}
+  else if(hitN){judge(hitN,0);endY=hitY}
+  else if(hitR){hitRaider(hitR,{x:laneX(lane),y:hitY,ft:t});endY=hitY}
+  else{addHeat(26);spawnParticles(laneX(lane),M.top+8,laneHue(lane),4,90)}
+  beams.push({lane,y0:muzzleY,y1:endY,ft:t,live:onBeat});
   muzzle=.07;sShot(lane);
 }
 function addHeat(v){
@@ -1611,33 +1631,7 @@ function updateGame(t,dt){
     else if(!n.done&&n.locked&&noteY(n,t)>H+60)miss(n);
   }
   active=active.filter(n=>!n.done);
-  const bs=H*3.4;
-  for(const b of bullets){
-    const prevY=b.y;
-    b.y-=bs*dt;b.x+=(laneX(b.lane)-b.x)*Math.min(1,dt*16);
-    let consumed=false;
-    for(const e of eshots){
-      if(!e.dead&&e.lane===b.lane&&b.y<=e.y+12&&prevY>=e.y-30){
-        e.dead=true;consumed=true;
-        spawnParticles(b.x,e.y,350,8,160);
-        if(!demo){score+=100;popup(b.x,e.y-14,"INTERCEPT +100",COL.cyan,12,null)}
-        sHit("good",b.lane);
-        break;
-      }
-    }
-    if(!consumed&&b.live){
-      let hitY=-1e9,hitN=null,hitR=null;
-      for(const n of active){if(n.done||n.locked||n.lane!==b.lane)continue;
-        const ny=noteY(n,t);if(ny<=prevY+34&&ny>=b.y-34&&ny>hitY){hitY=ny;hitN=n;hitR=null}}
-      for(const r of raiders){if(r.dead||r.doomed||r.kind==="hold"||r.lane!==b.lane)continue;
-        const ry=raiderY(r,t);if(ry<=prevY+r.r&&ry>=b.y-r.r&&ry>hitY){hitY=ry;hitR=r;hitN=null}}
-      if(hitN){judge(hitN,0);consumed=true}
-      else if(hitR){hitRaider(hitR,{x:b.x,y:hitY,ft:t});consumed=true}
-    }
-    if(consumed)b.dead=true;
-    else if(b.y<M.top-30){b.dead=true;spawnParticles(b.x,M.top+8,laneHue(b.lane),4,90);if(!b.noHeat)addHeat(26)}
-  }
-  bullets=bullets.filter(b=>!b.dead);
+  beams=beams.filter(bm=>t-bm.ft<.15); // tap beams are instant; this only expires their visuals
   while(raidIdx<raidPlan.length&&raidPlan[raidIdx].t<=t){
     const rp=raidPlan[raidIdx++];
     raiders.push({lane:rp.lane,hp:rp.hp,maxHp:rp.hp,kind:rp.kind,travel:rp.travel,fireInt:rp.fireInt,
@@ -1709,6 +1703,7 @@ function updateFx(dt){
     p.x+=p.vx*dt;p.y+=p.vy*dt}
   particles=particles.filter(p=>p.age<p.life);
   for(const r of rings)r.age+=dt;rings=rings.filter(r=>r.age<r.life);
+  beams=beams.filter(bm=>clock()-bm.ft<.15);
   for(const p of popups)p.age+=dt;popups=popups.filter(p=>p.age<p.life);
   for(const b of barriers)b.age+=dt;barriers=barriers.filter(b=>b.age<.4);
   const spd=1+beatPulse*(fever?4:2.4);
@@ -1918,15 +1913,18 @@ function render(t){
     ctx.fillStyle=fever?hs(feverHue,100,80,.9):"rgba(157,146,201,.95)";
     ctx.fillText("C O M B O",0,16);ctx.restore();
   }
-  // bullets
-  for(const b of bullets){
-    const h=b.live?45:laneHue(b.lane);
-    drawGlow(b.x,b.y,b.live?22:14,h,b.live?.85:.55);
+  // tap beams (hitscan shots fired this tap; gold = on-beat/live, dim = off-beat)
+  for(const bm of beams){
+    const age=t-bm.ft; if(age<0||age>.13)continue;
+    const a=1-age/.13,h=bm.live?45:laneHue(bm.lane),x1=laneX(bm.lane);
     ctx.save();ctx.globalCompositeOperation="lighter";
-    const tg=ctx.createLinearGradient(0,b.y,0,b.y+26);
-    tg.addColorStop(0,hs(h,100,85,.95));tg.addColorStop(1,hs(h,100,60,0));
-    ctx.fillStyle=tg;rr(b.x-2.2,b.y-9,4.4,30,2.2);ctx.fill();
-    ctx.fillStyle="rgba(255,255,255,.95)";rr(b.x-1.2,b.y-8,2.4,12,1.2);ctx.fill();
+    ctx.strokeStyle=hs(h,100,60,.20*a);ctx.lineWidth=bm.live?9:6;
+    ctx.beginPath();ctx.moveTo(x1,bm.y0);ctx.lineTo(x1,bm.y1);ctx.stroke();
+    ctx.strokeStyle=hs(h,100,72,.85*a);ctx.lineWidth=bm.live?3.5:2;
+    ctx.beginPath();ctx.moveTo(x1,bm.y0);ctx.lineTo(x1,bm.y1);ctx.stroke();
+    ctx.strokeStyle=`rgba(255,255,255,${.9*a})`;ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(x1,bm.y0);ctx.lineTo(x1,bm.y1);ctx.stroke();
+    drawGlow(x1,bm.y1,bm.live?20:12,h,(bm.live?.8:.4)*a);
     ctx.restore();
   }
   // enemy shots
@@ -2122,10 +2120,10 @@ function genTutRaiders(tr){
 function buildTutSteps(tr){
   const S=n=>tr.sections.find(x=>x.name===n),bs=tr.barSec;
   tutSteps=[
-   {t:-3.4,ttl:"STEP 1 ─ ノーツを撃つ",txt:"流れてくるノーツは、表拍に合わせて同じレーンを撃とう。弾が届いたら消える！"},
-   {t:S("BUILD").start*bs,ttl:"STEP 2 ─ 敵も弾で倒す",txt:"敵も同じ。表拍で撃った弾だけが当たる。拍じゃないタイミングの弾はすり抜ける"},
+   {t:-3.4,ttl:"STEP 1 ─ ノーツを撃つ",txt:"流れてくるノーツは、表拍に合わせて同じレーンを撃とう。ビームが撃った瞬間に当たる！"},
+   {t:S("BUILD").start*bs,ttl:"STEP 2 ─ 敵もビームで倒す",txt:"敵も同じ。表拍で撃ったビームだけが当たる。拍じゃないタイミングのビームはすり抜ける"},
    {t:S("CHORUS").start*bs,ttl:"STEP 3 ─ ビームで削る敵",txt:"水色の敵は表拍タップが効かない。同じレーンで長押しするとビームが出る"},
-   {t:S("BREAK").start*bs,ttl:"STEP 4 ─ 中型の敵は2拍かけて倒す",txt:"オレンジの敵は表拍の弾を2発当てればOK。次の拍でもう1発撃とう"},
+   {t:S("BREAK").start*bs,ttl:"STEP 4 ─ 中型の敵は2拍かけて倒す",txt:"オレンジの敵は表拍のビームを2回当てればOK。次の拍でもう1回撃とう"},
    {t:S("FINAL").start*bs,ttl:"STEP 5 ─ 実戦！",txt:"全部入り。敵弾は避けるか撃ち落とそう。チュートリアル中はダメージなし"},
    {t:S("OUTRO").start*bs,ttl:"おつかれさま！",txt:"基本はバッチリ。タイトルに戻って好きな曲で遊んでみよう"}];
   tutStepIdx=-1;
