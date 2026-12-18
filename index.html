@@ -1311,22 +1311,22 @@ function doomRaider(r){
   r.doomAt=nb;
 }
 function killRaider(r){
-  const t=clock(),x=laneX(r.lane),y=raiderY(r,t),h=RAID_HUE[r.kind];
+  const t=clock(),y=raiderY(r,t),x=laneXAt(r.lane,y),h=RAID_HUE[r.kind];
   r.dead=true;
   sHit("perfect",r.lane);
   spawnParticles(x,y,h,r.kind==="heavy"?36:r.kind==="norm"?20:28,r.kind==="heavy"?380:300);
-  rings.push({x,y,age:0,life:.5,r0:8,r1:r.r*2.4,h,w:3});
+  rings.push({x,y,age:0,life:.5,r0:8,r1:r.r*sizeAt(y)*2.4,h,w:3});
   shake=Math.max(shake,RM?0:r.kind==="heavy"?7:4);
   if(!demoMode()){raidKills++;
     const pts=(r.kind==="heavy"?3000:r.kind==="hold"?2500:r.kind==="mid"?1500:800)*(fever?2:1);score+=pts;
     popup(x,y,"DOWN! +"+pts,COL.amber,17,r.kind==="heavy"?"大型敵 撃破":r.kind==="hold"?"ビーム敵 撃破":r.kind==="mid"?"中型敵 撃破":"敵 撃破")}
 }
 function hitRaider(r,b){
-  const t=clock(),x=laneX(r.lane),y=raiderY(r,t),h=RAID_HUE[r.kind];
+  const t=clock(),y=raiderY(r,t),x=laneXAt(r.lane,y),h=RAID_HUE[r.kind];
   if(r.doomed)return;
   if(r.kind==="hold"){
     spawnParticles(b.x,b.y,200,6,140);
-    if(!demoMode()&&t-r.lastHint>1.5){r.lastHint=t;popup(x,y-r.r-16,"ビームで削れ!",COL.cyan,12,"レーンを合わせて長押し")}
+    if(!demoMode()&&t-r.lastHint>1.5){r.lastHint=t;popup(x,y-r.r*sizeAt(y)-16,"ビームで削れ!",COL.cyan,12,"レーンを合わせて長押し")}
     return;
   }
   r.hp--;r.flash=1;
@@ -1334,7 +1334,7 @@ function hitRaider(r,b){
   if(r.hp<=0)killRaider(r);
   else{
     sHit("great",r.lane);
-    if(!demoMode())popup(x,y-r.r-16,"あと"+r.hp+"回",COL.ink,12,null);
+    if(!demoMode())popup(x,y-r.r*sizeAt(y)-16,"あと"+r.hp+"回",COL.ink,12,null);
   }
 }
 function crashRaider(r,demo){
@@ -1451,6 +1451,23 @@ function audioLatency(){ // heard sound lags the game clock by the device output
   return l>0&&l<.5?l:0;
 }
 const laneX=i=>M.side+i*(M.laneW+M.gap)+M.laneW/2;
+/* Perspective field: full width at the judgment line, narrowing toward screen centre
+   as y rises to the spawn line (oblique top-down view). y grows downward on canvas. */
+const perspAt=y=>{
+  const span=Math.max(1,M.judgeY-M.spawnY);
+  return .38+.62*clamp((y-M.spawnY)/span,0,1); // .38 far (spawn) -> 1 near (judge line)
+};
+const perspX=(x,y)=>W/2+(x-W/2)*perspAt(y);
+const laneXAt=(i,y)=>perspX(laneX(i),y);
+const laneWAt=y=>M.laneW*perspAt(y);
+const sizeAt=y=>{ // entity scale with distance: smaller far away, full size at the judge line
+  const span=Math.max(1,M.judgeY-M.top);
+  return .55+.45*clamp((y-M.top)/span,0,1);
+};
+const laneFromPoint=(x,y)=>{ // inverse of laneXAt for pointer input at screen point (x,y)
+  const xb=W/2+(x-W/2)/perspAt(y);
+  return clamp(Math.floor((xb-M.side)/(M.laneW+M.gap)),0,6);
+};
 const fallSpeed=()=>(M.judgeY-M.spawnY)/approach;
 const noteY=(n,t)=>M.judgeY-(n.t-t)*fallSpeed();
 const demoMode=()=>state==="title";
@@ -1515,6 +1532,15 @@ function spawnParticles(x,y,h,n,spd){
   if(particles.length>320)particles.splice(0,particles.length-320);
 }
 function popup(x,y,text,color,size,sub){popups.push({x,y,text,sub,color,size,age:0,life:.75})}
+// Multi-hit raiders accept hits on their subdivision grid: hp2 = eighth grid (on-beat + off-beat),
+// hp3 = triplet grid, hp5/6 = quintuplet/sextuplet grid. The on-beat point is in every grid, so
+// plain on-beat fire always works; the off-beat points are what used to be wrongly rejected.
+function raiderTimingOK(r,tt,bs2,onBeat){
+  const hp=r.maxHp; if(hp<2)return onBeat;
+  const step=1/hp,tol=Math.min(.18,step*.42);
+  const phase=((tt/bs2)%1+1)%1;
+  return Math.abs(phase-Math.round(phase/step)*step)<=tol;
+}
 function tap(lane,ai,aiNote){
   if(!(state==="play"||state==="countdown"||state==="title"))return;
   if(ending&&!demoMode())return;
@@ -1526,40 +1552,39 @@ function tap(lane,ai,aiNote){
   lastFire=t;
   if(jammed&&!demoMode())return;
   if(aiNote)judge(aiNote,(Math.random()-.5)*.04); // demo AI only: it taps notes directly
-  // A shot can only erase notes and raiders if it was fired ON the beat (within a quarter beat
-  // of a beat point, audio latency corrected). An off-beat shot flies through them.
-  // Hitscan beam: the hit resolves NOW, at tap time — no projectile travel delay, so a shot
-  // fired exactly on the beat connects exactly on the beat.
+  // Notes die only to on-beat shots (within a quarter beat of a beat point, latency corrected).
+  // Multi-hit raiders also accept their subdivision grid (see raiderTimingOK): the orange
+  // mid enemy (hp2) takes its second hit on the off-beat (裏拍), as designed.
+  // Hitscan beam: the hit resolves NOW, at tap time — no projectile travel delay.
   const tt=t-cfg.offset/1000-(ai?0:audioLatency()),bs2=60/curTrack().bpm;
   const onBeat=ai?true:Math.abs(tt/bs2-Math.round(tt/bs2))<=.25;
   if(!demoMode()){
     let frontHold=null;
     for(const r of raiders){if(r.dead||r.doomed||r.lane!==lane)continue;
       if(r.kind==="hold"&&(!frontHold||raiderY(r,t)>raiderY(frontHold,t)))frontHold=r}
-    if(frontHold&&t-frontHold.lastHint>1.5){frontHold.lastHint=t;popup(laneX(lane),raiderY(frontHold,t)-frontHold.r-16,"ビームで削れ!",COL.cyan,12,"レーンを合わせて長押し")}
-    else if(!onBeat&&earlyHints<3&&(active.some(n=>n.lane===lane&&!n.done)||raiders.some(r=>!r.dead&&r.lane===lane))){
-      earlyHints++;popup(ship.x,M.shipY-56,"OFF BEAT",COL.red,13,"表拍で撃て")}
+    if(frontHold&&t-frontHold.lastHint>1.5){frontHold.lastHint=t;popup(laneXAt(lane,raiderY(frontHold,t)),raiderY(frontHold,t)-frontHold.r*sizeAt(raiderY(frontHold,t))-16,"ビームで削れ!",COL.cyan,12,"レーンを合わせて長押し")}
   }
   // Beam shot: front-most (lowest) eligible thing in the lane absorbs it, instantly.
-  // Enemy shots can be zapped by any beam; notes/raiders only by an on-beat (live) beam.
+  // Enemy shots can be zapped by any beam; notes need on-beat, raiders their timing grid.
   // Hold-type raiders are pierced, as bullets used to pierce them.
   const muzzleY=M.shipY-16;
   let endY=M.top-10,hitY=-1e9,hitE=null,hitN=null,hitR=null;
   for(const e of eshots){if(e.dead||e.lane!==lane||e.y>muzzleY+18)continue;
     if(e.y>hitY){hitY=e.y;hitE=e;hitN=null;hitR=null}}
-  if(onBeat){
-    for(const n of active){if(n.done||n.locked||n.lane!==lane)continue;
-      const ny=noteY(n,t);if(ny<=muzzleY+18&&ny>hitY){hitY=ny;hitN=n;hitR=null;hitE=null}}
-    for(const r of raiders){if(r.dead||r.doomed||r.kind==="hold"||r.lane!==lane)continue;
-      const ry=raiderY(r,t);if(ry<=muzzleY+18&&ry>hitY){hitY=ry;hitR=r;hitN=null;hitE=null}}
-  }
-  if(hitE){hitE.dead=true;endY=hitE.y;spawnParticles(laneX(lane),hitE.y,350,8,160);
-    if(!demoMode()){score+=100;popup(laneX(lane),hitE.y-14,"INTERCEPT +100",COL.cyan,12,null)}
+  for(const n of active){if(!onBeat||n.done||n.locked||n.lane!==lane)continue;
+    const ny=noteY(n,t);if(ny<=muzzleY+18&&ny>hitY){hitY=ny;hitN=n;hitR=null;hitE=null}}
+  for(const r of raiders){if(r.dead||r.doomed||r.kind==="hold"||r.lane!==lane)continue;
+    if(!(ai||raiderTimingOK(r,tt,bs2,onBeat)))continue;
+    const ry=raiderY(r,t);if(ry<=muzzleY+18&&ry>hitY){hitY=ry;hitR=r;hitN=null;hitE=null}}
+  if(hitE){hitE.dead=true;endY=hitE.y;spawnParticles(laneXAt(lane,hitE.y),hitE.y,350,8,160);
+    if(!demoMode()){score+=100;popup(laneXAt(lane,hitE.y),hitE.y-14,"INTERCEPT +100",COL.cyan,12,null)}
     sHit("good",lane)}
   else if(hitN){judge(hitN,0);endY=hitY}
-  else if(hitR){hitRaider(hitR,{x:laneX(lane),y:hitY,ft:t});endY=hitY}
-  else{addHeat(26);spawnParticles(laneX(lane),M.top+8,laneHue(lane),4,90)}
-  beams.push({lane,y0:muzzleY,y1:endY,ft:t,live:onBeat});
+  else if(hitR){hitRaider(hitR,{x:laneXAt(lane,hitY),y:hitY,ft:t});endY=hitY}
+  else{addHeat(26);spawnParticles(laneXAt(lane,M.top+8),M.top+8,laneHue(lane),4,90);
+    if(!ai&&!onBeat&&earlyHints<3&&(active.some(n=>n.lane===lane&&!n.done)||raiders.some(r=>!r.dead&&r.lane===lane))){
+      earlyHints++;popup(ship.x,M.shipY-56,"OFF BEAT",COL.red,13,"表拍で撃て")}}
+  beams.push({lane,sx:ship.x,y0:muzzleY,y1:endY,ft:t,live:!!(hitN||hitR)||onBeat});
   muzzle=.07;sShot(lane);
 }
 function addHeat(v){
@@ -1579,7 +1604,7 @@ function judge(n,off){
   const pts=Math.round(BASE[tier]*mult*tbonus/10)*10;
   if(!demoMode())score+=pts;
   if(tier==="perfect")hp=Math.min(100,hp+.6);
-  const t=clock(),x=laneX(n.lane),y=Math.min(noteY(n,t),M.judgeY+30);
+  const t=clock(),y=Math.min(noteY(n,t),M.judgeY+30),x=laneXAt(n.lane,y);
   const h=n.type==="gold"?45:tier==="perfect"?45:laneHue(n.lane);
   spawnParticles(x,y,h,n.type==="gold"?24:14,n.type==="gold"?340:260);
   rings.push({x,y,age:0,life:.45,r0:6,r1:n.type==="gold"?70:46,h,w:3});
@@ -1660,7 +1685,7 @@ function updateGame(t,dt){
     if(cand&&(demo||holding)){
       beamR=cand;cand.flash=Math.min(1,cand.flash+dt*2);
       cand.hp-=dt*(demo?42:58);
-      if(Math.random()<.6)spawnParticles(laneX(cand.lane)+(Math.random()*10-5),raiderY(cand,t)+cand.r*.3,190,2,170);
+      if(Math.random()<.6){const cy=raiderY(cand,t);spawnParticles(laneXAt(cand.lane,cy)+(Math.random()*10-5),cy+cand.r*sizeAt(cy)*.3,190,2,170)}
       if(cand.hp<=0)doomRaider(cand);
     }
   }
@@ -1758,20 +1783,24 @@ function render(t){
   // world (shaken)
   ctx.save();
   if(shake>.2)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
-  // lanes
+  // lanes (perspective: separators converge toward the vanishing point above the field)
   for(let i=0;i<7;i++){
     const x=M.side+i*(M.laneW+M.gap),h=laneHue(i);
     const lg=ctx.createLinearGradient(0,M.top,0,M.tilesY);
     lg.addColorStop(0,hs(h,90,62,0));lg.addColorStop(1,hs(h,90,62,.22));
     ctx.strokeStyle=lg;ctx.lineWidth=1;
-    ctx.beginPath();ctx.moveTo(x-3,M.top);ctx.lineTo(x-3,M.tilesY);ctx.stroke();
-    if(i===6){ctx.beginPath();ctx.moveTo(x+M.laneW+3,M.top);ctx.lineTo(x+M.laneW+3,M.tilesY);ctx.stroke()}
+    ctx.beginPath();ctx.moveTo(perspX(x-3,M.top),M.top);ctx.lineTo(x-3,M.tilesY);ctx.stroke();
+    if(i===6){ctx.beginPath();ctx.moveTo(perspX(x+M.laneW+3,M.top),M.top);ctx.lineTo(x+M.laneW+3,M.tilesY);ctx.stroke()}
     const pr=pressFlash[i];
     if(pr>.01||i===hoverLane){
       const a=pr*.14+(i===hoverLane?.045:0);
       const cg=ctx.createLinearGradient(0,M.top,0,M.tilesY);
       cg.addColorStop(0,hs(h,95,65,0));cg.addColorStop(1,hs(h,95,65,a));
-      ctx.fillStyle=cg;ctx.fillRect(x,M.top,M.laneW,M.tilesY-M.top);
+      ctx.fillStyle=cg;
+      ctx.beginPath();
+      ctx.moveTo(perspX(x,M.top),M.top);ctx.lineTo(perspX(x+M.laneW,M.top),M.top);
+      ctx.lineTo(x+M.laneW,M.tilesY);ctx.lineTo(x,M.tilesY);
+      ctx.closePath();ctx.fill();
     }
   }
   // beat guide lines + notes (clipped)
@@ -1785,25 +1814,32 @@ function render(t){
       const isBar=k%4===0,fade=1-(M.judgeY-y)/(M.judgeY-M.top)*.65;
       ctx.strokeStyle=isBar?`rgba(139,139,255,${.24*fade})`:`rgba(139,139,255,${.09*fade})`;
       ctx.lineWidth=isBar?1.5:1;
-      ctx.beginPath();ctx.moveTo(M.side,y);ctx.lineTo(W-M.side,y);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(perspX(M.side,y),y);ctx.lineTo(perspX(W-M.side,y),y);ctx.stroke();
     }
   }
   // hit zone
   const zTop=M.judgeY-JUDGE.GOOD*fs,pTop=M.judgeY-JUDGE.P*fs;
   const zg=ctx.createLinearGradient(0,zTop,0,M.judgeY);
   zg.addColorStop(0,"rgba(0,229,255,0)");zg.addColorStop(1,`rgba(0,229,255,${.09+beatPulse*.05})`);
-  ctx.fillStyle=zg;ctx.fillRect(M.side,zTop,W-2*M.side,M.judgeY-zTop+14);
+  ctx.fillStyle=zg;
+  ctx.beginPath();
+  ctx.moveTo(perspX(M.side,zTop),zTop);ctx.lineTo(perspX(W-M.side,zTop),zTop);
+  ctx.lineTo(W-M.side,M.judgeY+14);ctx.lineTo(M.side,M.judgeY+14);
+  ctx.closePath();ctx.fill();
   ctx.setLineDash([5,6]);ctx.strokeStyle="rgba(0,229,255,.3)";ctx.lineWidth=1;
-  ctx.beginPath();ctx.moveTo(M.side,zTop);ctx.lineTo(W-M.side,zTop);ctx.stroke();ctx.setLineDash([]);
+  ctx.beginPath();ctx.moveTo(perspX(M.side,zTop),zTop);ctx.lineTo(perspX(W-M.side,zTop),zTop);ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle=`rgba(255,190,46,${.07+barPulse*.06})`;
-  ctx.fillRect(M.side,pTop,W-2*M.side,JUDGE.P*fs*2);
+  ctx.beginPath();
+  ctx.moveTo(perspX(M.side,pTop),pTop);ctx.lineTo(perspX(W-M.side,pTop),pTop);
+  ctx.lineTo(W-M.side,M.judgeY+JUDGE.P*fs);ctx.lineTo(M.side,M.judgeY+JUDGE.P*fs);
+  ctx.closePath();ctx.fill();
   // notes
   for(const n of active){
-    const y=noteY(n,t),x=laneX(n.lane);
+    const y=noteY(n,t),x=laneXAt(n.lane,y);
     if(y<M.top-M.er)continue;
     const age=t-(n.t-approach),ent=clamp(age/.15,0,1);
     const h=n.beat?315:27; // pink = on the beat, orange = off the beat
-    const r=M.er*(n.type==="gold"?1.3:1)*(.4+.6*eo(ent));
+    const r=M.er*(n.type==="gold"?1.3:1)*(.4+.6*eo(ent))*sizeAt(y);
     const pulse=1+beatPulse*.1;
     drawGlow(x,y,r*2.2,h,.3+beatPulse*.15);
     ctx.save();ctx.translate(x,y);ctx.rotate(n.rot+t*(n.type==="gold"?.9:.6));ctx.scale(pulse,pulse);
@@ -1819,7 +1855,7 @@ function render(t){
     ctx.strokeStyle=hs(h,100,75,.7);ctx.lineWidth=1.2;
     ctx.beginPath();ctx.moveTo(0,-r*.45);ctx.lineTo(r*.4,r*.3);ctx.lineTo(-r*.4,r*.3);ctx.closePath();ctx.stroke();
     ctx.restore();
-    ctx.fillStyle=hs(h,100,82,.95);ctx.beginPath();ctx.arc(x,y,2.4,0,TAU);ctx.fill();
+    ctx.fillStyle=hs(h,100,82,.95);ctx.beginPath();ctx.arc(x,y,2.4*sizeAt(y),0,TAU);ctx.fill();
     // lock-on reticle
     const off=t-n.t;
     if(Math.abs(off)<=JUDGE.GOOD&&!n.locked){
@@ -1834,21 +1870,26 @@ function render(t){
   // raider spawn warnings (1 second ahead)
   for(let i=raidIdx;i<raidPlan.length;i++){const rp=raidPlan[i],dtw=rp.t-t;
     if(dtw>1)break; if(dtw<=0)continue;
-    const wx2=laneX(rp.lane),wy2=M.spawnY+58,pu=.6+.4*Math.sin(t*16);
+    const wy2=M.spawnY+58,wx2=laneXAt(rp.lane,wy2),pu=.6+.4*Math.sin(t*16);
     ctx.save();ctx.fillStyle=hs(RAID_HUE[rp.kind],100,66,.5+.5*pu);
     ctx.beginPath();ctx.moveTo(wx2,wy2+9);ctx.lineTo(wx2-7,wy2-5);ctx.lineTo(wx2+7,wy2-5);ctx.closePath();ctx.fill();
     ctx.font="700 9px 'Chakra Petch',sans-serif";ctx.textAlign="center";
     ctx.fillText("WARNING",wx2,wy2-10);ctx.restore()}
   // raiders (multi-hit enemies)
   for(const r of raiders){
-    const y=raiderY(r,t),wx=laneX(r.lane)+Math.sin(t*2+r.lane*1.7)*2+(r.doomed?(Math.random()*5-2.5):0),x=wx,h=RAID_HUE[r.kind],R=r.r;
+    const y=raiderY(r,t),S8=sizeAt(y),wx=laneXAt(r.lane,y)+Math.sin(t*2+r.lane*1.7)*2*S8+(r.doomed?(Math.random()*5-2.5):0),x=wx,h=RAID_HUE[r.kind],R=r.r*S8;
     const locked=ship.lane===r.lane;
     ctx.save();ctx.fillStyle=hs(h,90,60,locked?.12:.045);
-    ctx.fillRect(laneX(r.lane)-M.laneW/2,M.top,M.laneW,M.judgeY-M.top);ctx.restore();
+    { const bxL=laneX(r.lane)-M.laneW/2,bxR=laneX(r.lane)+M.laneW/2;
+      ctx.beginPath();
+      ctx.moveTo(perspX(bxL,M.top),M.top);ctx.lineTo(perspX(bxR,M.top),M.top);
+      ctx.lineTo(bxR,M.judgeY);ctx.lineTo(bxL,M.judgeY);
+      ctx.closePath();ctx.fill(); }
+    ctx.restore();
     const tele=r.nextFire-t<.5&&r.nextFire-t>0;
     if(tele){ctx.save();ctx.strokeStyle=`rgba(255,59,77,${.22+.3*Math.abs(Math.sin(t*14))})`;
       ctx.setLineDash([4,7]);ctx.lineWidth=1.2;
-      ctx.beginPath();ctx.moveTo(x,y+R*.6);ctx.lineTo(x,M.shipY);ctx.stroke();ctx.setLineDash([]);ctx.restore()}
+      ctx.beginPath();ctx.moveTo(x,y+R*.6);ctx.lineTo(laneX(r.lane),M.shipY);ctx.stroke();ctx.setLineDash([]);ctx.restore()}
     drawGlow(x,y,R*2.3,h,.35+beatPulse*.12+r.flash*.35);
     ctx.save();ctx.translate(x,y);
     ctx.lineWidth=2;ctx.strokeStyle=hs(h,95,66,.95);ctx.fillStyle=r.flash>0?hs(h,90,70,.5):hs(h,85,50,.28);
@@ -1873,7 +1914,7 @@ function render(t){
     }
     const bw=R*1.9,bx=x-bw/2,by=y-R-14;
     const seg=(r.kind!=="hold"&&r.maxHp>=2&&r.maxHp<=8)?r.maxHp:0;
-    if(seg){ // one pip per hit: 2 = on+off, 3 = triplet, 5 = quintuplet
+    if(seg){ // one pip per hit: 2 = eighth grid (on+off-beat), 3 = triplet grid, 5/6 = quint/sext grid; on-beat always counts
       const gp=2,pw=(bw-gp*(seg-1))/seg;
       for(let i=0;i<seg;i++){
         ctx.fillStyle=(r.hp>i)?hs(h,100,62,.95):"rgba(255,255,255,.16)";
@@ -1916,32 +1957,32 @@ function render(t){
   // tap beams (hitscan shots fired this tap; gold = on-beat/live, dim = off-beat)
   for(const bm of beams){
     const age=t-bm.ft; if(age<0||age>.13)continue;
-    const a=1-age/.13,h=bm.live?45:laneHue(bm.lane),x1=laneX(bm.lane);
+    const a=1-age/.13,h=bm.live?45:laneHue(bm.lane),x1=laneXAt(bm.lane,bm.y1),x0=bm.sx??x1;
     ctx.save();ctx.globalCompositeOperation="lighter";
     ctx.strokeStyle=hs(h,100,60,.20*a);ctx.lineWidth=bm.live?9:6;
-    ctx.beginPath();ctx.moveTo(x1,bm.y0);ctx.lineTo(x1,bm.y1);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x0,bm.y0);ctx.lineTo(x1,bm.y1);ctx.stroke();
     ctx.strokeStyle=hs(h,100,72,.85*a);ctx.lineWidth=bm.live?3.5:2;
-    ctx.beginPath();ctx.moveTo(x1,bm.y0);ctx.lineTo(x1,bm.y1);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x0,bm.y0);ctx.lineTo(x1,bm.y1);ctx.stroke();
     ctx.strokeStyle=`rgba(255,255,255,${.9*a})`;ctx.lineWidth=1.2;
-    ctx.beginPath();ctx.moveTo(x1,bm.y0);ctx.lineTo(x1,bm.y1);ctx.stroke();
-    drawGlow(x1,bm.y1,bm.live?20:12,h,(bm.live?.8:.4)*a);
+    ctx.beginPath();ctx.moveTo(x0,bm.y0);ctx.lineTo(x1,bm.y1);ctx.stroke();
+    drawGlow(x1,bm.y1,(bm.live?20:12)*sizeAt(bm.y1),h,(bm.live?.8:.4)*a);
     ctx.restore();
   }
   // enemy shots
   for(const e of eshots){
-    const x=laneX(e.lane);
-    drawGlow(x,e.y,16,350,.6);
+    const x=laneXAt(e.lane,e.y),s=sizeAt(e.y);
+    drawGlow(x,e.y,16*s,350,.6);
     ctx.save();ctx.globalCompositeOperation="lighter";
-    const tg2=ctx.createLinearGradient(0,e.y-24,0,e.y);
+    const tg2=ctx.createLinearGradient(0,e.y-24*s,0,e.y);
     tg2.addColorStop(0,"rgba(255,59,77,0)");tg2.addColorStop(1,"rgba(255,59,77,.8)");
-    ctx.fillStyle=tg2;rr(x-2,e.y-24,4,24,2);ctx.fill();
-    ctx.fillStyle="#ff3b4d";ctx.beginPath();ctx.arc(x,e.y,4.4,0,TAU);ctx.fill();
-    ctx.fillStyle="#ffd7dc";ctx.beginPath();ctx.arc(x,e.y,2,0,TAU);ctx.fill();
+    ctx.fillStyle=tg2;rr(x-2*s,e.y-24*s,4*s,24*s,2);ctx.fill();
+    ctx.fillStyle="#ff3b4d";ctx.beginPath();ctx.arc(x,e.y,4.4*s,0,TAU);ctx.fill();
+    ctx.fillStyle="#ffd7dc";ctx.beginPath();ctx.arc(x,e.y,2*s,0,TAU);ctx.fill();
     ctx.restore();
   }
   // beam (hold-type enemies)
   if(beamR&&!beamR.dead){
-    const bx2=laneX(beamR.lane),by2=raiderY(beamR,t)+beamR.r*.35,sx2=ship.x,sy2=M.shipY-16;
+    const ry2=raiderY(beamR,t),by2=ry2+beamR.r*sizeAt(ry2)*.35,bx2=laneXAt(beamR.lane,by2),sx2=ship.x,sy2=M.shipY-16;
     ctx.save();ctx.globalCompositeOperation="lighter";
     const fl=.8+Math.random()*.35;
     ctx.strokeStyle=`rgba(64,200,255,${.22*fl})`;ctx.lineWidth=11;
@@ -2123,7 +2164,7 @@ function buildTutSteps(tr){
    {t:-3.4,ttl:"STEP 1 ─ ノーツを撃つ",txt:"流れてくるノーツは、表拍に合わせて同じレーンを撃とう。ビームが撃った瞬間に当たる！"},
    {t:S("BUILD").start*bs,ttl:"STEP 2 ─ 敵もビームで倒す",txt:"敵も同じ。表拍で撃ったビームだけが当たる。拍じゃないタイミングのビームはすり抜ける"},
    {t:S("CHORUS").start*bs,ttl:"STEP 3 ─ ビームで削る敵",txt:"水色の敵は表拍タップが効かない。同じレーンで長押しするとビームが出る"},
-   {t:S("BREAK").start*bs,ttl:"STEP 4 ─ 中型の敵は2拍かけて倒す",txt:"オレンジの敵は表拍のビームを2回当てればOK。次の拍でもう1回撃とう"},
+   {t:S("BREAK").start*bs,ttl:"STEP 4 ─ 中型の敵は2拍かけて倒す",txt:"オレンジの敵は表拍＋裏拍のビームで倒せる。表拍で1回、半拍あとの裏拍で1回撃とう（次の表拍でも可）"},
    {t:S("FINAL").start*bs,ttl:"STEP 5 ─ 実戦！",txt:"全部入り。敵弾は避けるか撃ち落とそう。チュートリアル中はダメージなし"},
    {t:S("OUTRO").start*bs,ttl:"おつかれさま！",txt:"基本はバッチリ。タイトルに戻って好きな曲で遊んでみよう"}];
   tutStepIdx=-1;
@@ -2349,15 +2390,15 @@ cv.addEventListener("pointerdown",e=>{
   if(!(state==="play"||state==="countdown"))return;
   e.preventDefault();
   heldPtrs.add(e.pointerId);syncHold();
-  const r=cv.getBoundingClientRect(),x=e.clientX-r.left;
-  const lane=clamp(Math.floor((x-M.side)/(M.laneW+M.gap)),0,6);
+  const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  const lane=laneFromPoint(x,y);
   initAudio();tap(lane);
 });
 window.addEventListener("pointerup",e=>{if(heldPtrs.delete(e.pointerId))syncHold()});
 window.addEventListener("pointercancel",e=>{if(heldPtrs.delete(e.pointerId))syncHold()});
 cv.addEventListener("pointermove",e=>{
-  const r=cv.getBoundingClientRect(),x=e.clientX-r.left;
-  const lane=clamp(Math.floor((x-M.side)/(M.laneW+M.gap)),0,6);
+  const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  const lane=laneFromPoint(x,y);
   if(e.pointerType==="mouse")hoverLane=(state==="play"||state==="countdown")?lane:-1;
   if((heldPtrs.has(e.pointerId)||(e.pointerType==="mouse"&&e.buttons>0))&&(state==="play"||state==="countdown"))moveShip(lane);
 });
