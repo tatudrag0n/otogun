@@ -1587,7 +1587,7 @@ function tap(lane,ai,aiNote){
   else{addHeat(26);spawnParticles(laneXAt(lane,M.top+8),M.top+8,laneHue(lane),4,90);
     if(!ai&&earlyHints<3&&(active.some(n=>n.lane===lane&&!n.done)||raiders.some(r=>!r.dead&&r.lane===lane))){
       earlyHints++;popup(ship.x,M.shipY-56,"タイミング違い",COL.red,13,"ピンクは表拍・オレンジは裏拍")}}
-  beams.push({lane,sx:ship.x,y0:muzzleY,y1:endY,ft:t,live:!!(hitN||hitR)});
+  beams.push({lane,sx:laneXAt(lane,muzzleY),y0:muzzleY,y1:endY,ft:t,live:!!(hitN||hitR)}); // origin is the destination lane, not the ship's pre-dash position
   muzzle=.07;sShot(lane);
 }
 function addHeat(v){
@@ -1985,7 +1985,7 @@ function render(t){
   }
   // beam (hold-type enemies)
   if(beamR&&!beamR.dead){
-    const ry2=raiderY(beamR,t),by2=ry2+beamR.r*sizeAt(ry2)*.35,bx2=laneXAt(beamR.lane,by2),sx2=ship.x,sy2=M.shipY-16;
+    const ry2=raiderY(beamR,t),by2=ry2+beamR.r*sizeAt(ry2)*.35,bx2=laneXAt(beamR.lane,by2),sx2=laneXAt(beamR.lane,M.shipY-16),sy2=M.shipY-16;
     ctx.save();ctx.globalCompositeOperation="lighter";
     const fl=.8+Math.random()*.35;
     ctx.strokeStyle=`rgba(64,200,255,${.22*fl})`;ctx.lineWidth=11;
