@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>音撃 OTOGUN ─ リズム×シューティング</title>
+<title>サウンド・オブ・シューティング ─ リズム×シューティング</title>
 <meta name="description" content="音楽に合わせて敵を撃つ、7レーンのリズム×シューティングゲーム。カノン・歓喜の歌・運命など全6曲＋チュートリアル付き。ブラウザで無料で遊べる。">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://otogun.mct-official.com/">
@@ -11,7 +11,7 @@
 {
   "@context": "https://schema.org",
   "@type": "VideoGame",
-  "name": "音撃 OTOGUN",
+  "name": "サウンド・オブ・シューティング",
   "description": "音楽に合わせて敵を撃つ、7レーンのリズム×シューティングゲーム。カノン・歓喜の歌・運命など全6曲＋チュートリアル付き。ブラウザで無料で遊べる。",
   "url": "https://otogun.mct-official.com/",
   "image": "https://otogun.mct-official.com/og.png",
@@ -25,17 +25,17 @@
 }
 </script>
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="音撃 OTOGUN">
+<meta property="og:site_name" content="サウンド・オブ・シューティング">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:title" content="音撃 OTOGUN ─ リズム×シューティング">
+<meta property="og:title" content="サウンド・オブ・シューティング ─ リズム×シューティング">
 <meta property="og:description" content="音楽に合わせて敵を撃つ、7レーンのリズム×シューティングゲーム。カノン・歓喜の歌・運命など全6曲＋チュートリアル付き。ブラウザで無料で遊べる。">
 <meta property="og:url" content="https://otogun.mct-official.com/">
 <meta property="og:image" content="https://otogun.mct-official.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="音撃 OTOGUN ─ リズム×シューティング">
+<meta property="og:image:alt" content="サウンド・オブ・シューティング ─ リズム×シューティング">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="音撃 OTOGUN ─ リズム×シューティング">
+<meta name="twitter:title" content="サウンド・オブ・シューティング ─ リズム×シューティング">
 <meta name="twitter:description" content="音楽に合わせて敵を撃つ、7レーンのリズム×シューティングゲーム。カノン・歓喜の歌・運命など全6曲＋チュートリアル付き。ブラウザで無料で遊べる。">
 <meta name="twitter:image" content="https://otogun.mct-official.com/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 29 27H3Z' fill='%2300e5ff'/%3E%3Ccircle cx='16' cy='20' r='4' fill='%23ff2e8a'/%3E%3C/svg%3E">
@@ -44,7 +44,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,600;0,700;1,700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 /* =========================================================
-   OTOGUN — shell stylesheet  v2
+   SOUND OF SHOOTING — shell stylesheet  v2
    light / sharp / high-contrast arcade console
    ========================================================= */
 :root{
@@ -104,8 +104,8 @@ a:hover{text-decoration:underline}
 .brand-mark{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;background:var(--ink);color:#fff}
 .brand-mark svg{width:18px;height:18px}
 .brand-txt{display:flex;flex-direction:column;line-height:1}
-.brand-txt b{font-size:17px;font-weight:900;letter-spacing:.08em}
-.brand-txt i{font-style:normal;font-family:var(--disp);font-size:9px;font-weight:600;letter-spacing:.4em;color:var(--ink-3);margin-top:4px}
+.brand-txt b{font-size:12.5px;font-weight:700;letter-spacing:.1em;font-family:var(--disp)}
+.brand-txt i{font-style:normal;font-size:8.5px;font-weight:600;letter-spacing:.14em;color:var(--ink-3);margin-top:4px}
 
 .panel{background:var(--card);border:1px solid var(--line);border-top:2px solid var(--ink);padding:9px 11px 10px}
 .p-h{font-family:var(--disp);font-size:9.5px;font-weight:700;letter-spacing:.28em;color:var(--ink);
@@ -247,9 +247,9 @@ a:hover{text-decoration:underline}
   border-bottom:1px solid var(--line)}
 .t-hero::before{content:"";position:absolute;left:0;top:0;width:100%;height:4px;
   background:linear-gradient(90deg,var(--cyan) 0%,var(--violet) 55%,var(--mag) 100%)}
-.logo-jp{font-family:var(--jp);font-weight:900;font-size:clamp(38px,8vw,54px);line-height:1;letter-spacing:.06em;color:var(--ink)}
-.logo-en{font-family:var(--disp);font-weight:700;font-size:clamp(13px,3.2vw,17px);letter-spacing:.58em;color:var(--ink);
-  margin-top:8px;padding-left:.58em}
+.logo-main{font-family:var(--disp);font-weight:700;font-size:clamp(34px,7.5vw,52px);line-height:1.08;letter-spacing:.14em;color:var(--ink);margin:0}
+.logo-jp{font-family:var(--jp);font-weight:700;font-size:clamp(12px,2.6vw,15px);letter-spacing:.34em;color:var(--ink);
+  margin-top:10px;padding-left:.34em}
 .logo-tag{display:inline-flex;align-items:center;gap:7px;margin-top:13px;padding:4px 11px;
   border:1px solid var(--ink);font-family:var(--disp);font-size:9px;font-weight:700;letter-spacing:.24em;color:var(--ink)}
 .logo-tag::before{content:"";width:6px;height:6px;background:var(--mag)}
@@ -464,7 +464,7 @@ a:hover{text-decoration:underline}
   .t-foot{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 }
 @media(max-width:560px){
-  .logo-jp{font-size:42px}
+  .logo-main{font-size:40px}
   .logo-tag{letter-spacing:.14em;font-size:8px;padding:3px 9px}
   #tracks{grid-template-columns:1fr}
   .step-row,.vol-row{grid-template-columns:1fr}
@@ -487,8 +487,8 @@ a:hover{text-decoration:underline}
 }
 @media(min-height:960px){
   .t-hero{padding-top:38px;padding-bottom:22px}
-  .logo-jp{font-size:64px}
-  .logo-en{font-size:19px;margin-top:10px;letter-spacing:.62em}
+  .logo-main{font-size:58px}
+  .logo-jp{font-size:16px;margin-top:12px}
   .logo-tag{margin-top:16px;padding:6px 14px;font-size:10px}
   .t-inner{gap:13px}
   .track{padding:13px 14px 13px 11px}
@@ -501,8 +501,8 @@ a:hover{text-decoration:underline}
 }
 @media(max-height:820px){
   .t-hero{padding:12px 20px 8px}
-  .logo-jp{font-size:clamp(32px,6.2vw,42px)}
-  .logo-en{font-size:12px;margin-top:5px;letter-spacing:.5em}
+  .logo-main{font-size:clamp(28px,5.8vw,40px)}
+  .logo-jp{font-size:11px;margin-top:6px}
   .logo-tag{margin-top:8px}
   .t-inner{gap:6px}
 }
@@ -525,7 +525,7 @@ a:hover{text-decoration:underline}
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 32 32" fill="none"><path d="M16 2.6 30 29H2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="16" cy="21" r="4" fill="currentColor"/></svg>
         </span>
-        <span class="brand-txt"><b>音撃</b><i>OTOGUN</i></span>
+        <span class="brand-txt"><b>SOUND OF SHOOTING</b><i>サウンド・オブ・シューティング</i></span>
       </div>
 
       <section class="panel">
@@ -558,7 +558,7 @@ a:hover{text-decoration:underline}
     </aside>
 
     <main id="stage">
-      <canvas id="cv" role="application" aria-label="音撃 OTOGUN ゲーム画面"></canvas>
+      <canvas id="cv" role="application" aria-label="サウンド・オブ・シューティング ゲーム画面"></canvas>
 
       <div id="hud">
         <div id="prog"><div id="progFill"></div><div id="progMarks"></div></div>
@@ -585,8 +585,8 @@ a:hover{text-decoration:underline}
 
       <section id="scrTitle" class="screen">
         <header class="t-hero">
-          <h1 class="logo-jp">音撃</h1>
-          <div class="logo-en">OTOGUN</div>
+          <h1 class="logo-main">SOUND OF<br>SHOOTING</h1>
+          <div class="logo-jp">サウンド・オブ・シューティング</div>
           <div class="logo-tag">RHYTHM × SHOOTER ／ 7 LANES</div>
         </header>
 
@@ -771,7 +771,7 @@ a:hover{text-decoration:underline}
         </div>
       </section>
 
-      <p class="side-foot">INSERT COIN ─ CREDIT ∞<br>© 2026 OTOGUN PROJECT<br>FREE ORIGINAL SOUNDTRACK</p>
+      <p class="side-foot">INSERT COIN ─ CREDIT ∞<br>© 2026 SOUND OF SHOOTING PROJECT<br>FREE ORIGINAL SOUNDTRACK</p>
     </aside>
 
   </div>
