@@ -550,7 +550,7 @@ a:hover{text-decoration:underline}
         </ul>
         <details class="more">
           <summary>くわしいルール</summary>
-          <p>流れてくるノーツも敵も、表拍に合わせて同じレーンを撃てば倒せます。ビームは撃った瞬間に当たる（弾の移動時間なし）。拍じゃないタイミングで撃ったビームはすり抜けます。効くビームは金色に光る。普通の敵は1発、中型は2〜3発、大型は5〜6発。水色の敵はレーンを合わせて長押しビームで削れます。</p>
+          <p>ピンクのノーツは表拍、オレンジのノーツは裏拍に合わせて同じレーンを撃てば倒せます。敵は表拍のビームで倒せます。ビームは撃った瞬間に当たる（弾の移動時間なし）。色とタイミングが合わないビームはすり抜けます。効くビームは金色に光る。普通の敵は1発、中型は2〜3発、大型は5〜6発。水色の敵はレーンを合わせて長押しビームで削れます。</p>
         </details>
       </section>
 
@@ -673,7 +673,7 @@ a:hover{text-decoration:underline}
             </div>
             <details class="more mobile-only">
               <summary>くわしいルール</summary>
-              <p>流れてくるノーツも敵も、表拍に合わせて同じレーンを撃てば倒せます。ビームは撃った瞬間に当たる（レーンの途中にいる敵もOK、判定ラインまで来なくていい）。拍じゃないタイミングで撃ったビームはすり抜けます。効くビームは金色に光る。普通の敵は1発、中型は2〜3発、大型は5〜6発。水色の敵はレーンを合わせて長押しビームで削れます（撃破は次の拍に合う）。</p>
+              <p>ピンクのノーツは表拍、オレンジのノーツは裏拍に合わせて同じレーンを撃てば倒せます。敵は表拍のビームで倒せます。ビームは撃った瞬間に当たる（レーンの途中にいる敵もOK、判定ラインまで来なくていい）。色とタイミングが合わないビームはすり抜けます。効くビームは金色に光る。普通の敵は1発、中型は2〜3発、大型は5〜6発。水色の敵はレーンを合わせて長押しビームで削れます（撃破は次の拍に合う）。</p>
             </details>
             <div class="mobile-keys" id="keysGuide">タップ＝レーン移動＋1発射撃 ／ キーボードは A S D F J K L ・ 1〜7 ／ Esc・P でポーズ、M でミュート</div>
 
@@ -1552,7 +1552,9 @@ function tap(lane,ai,aiNote){
   lastFire=t;
   if(jammed&&!demoMode())return;
   if(aiNote)judge(aiNote,(Math.random()-.5)*.04); // demo AI only: it taps notes directly
-  // Notes die only to on-beat shots (within a quarter beat of a beat point, latency corrected).
+  // Notes die to shots on their own grid point (within a quarter beat, latency corrected):
+  // pink notes (beat=true) on the beat, orange notes (beat=false) on the off-beat (裏拍).
+  // The quarter-beat windows partition the beat, so every shot is exactly one of the two.
   // Multi-hit raiders also accept their subdivision grid (see raiderTimingOK): the orange
   // mid enemy (hp2) takes its second hit on the off-beat (裏拍), as designed.
   // Hitscan beam: the hit resolves NOW, at tap time — no projectile travel delay.
@@ -1565,13 +1567,14 @@ function tap(lane,ai,aiNote){
     if(frontHold&&t-frontHold.lastHint>1.5){frontHold.lastHint=t;popup(laneXAt(lane,raiderY(frontHold,t)),raiderY(frontHold,t)-frontHold.r*sizeAt(raiderY(frontHold,t))-16,"ビームで削れ!",COL.cyan,12,"レーンを合わせて長押し")}
   }
   // Beam shot: front-most (lowest) eligible thing in the lane absorbs it, instantly.
-  // Enemy shots can be zapped by any beam; notes need on-beat, raiders their timing grid.
+  // Enemy shots can be zapped by any beam; notes need their beat/off-beat grid point,
+  // raiders their timing grid.
   // Hold-type raiders are pierced, as bullets used to pierce them.
   const muzzleY=M.shipY-16;
   let endY=M.top-10,hitY=-1e9,hitE=null,hitN=null,hitR=null;
   for(const e of eshots){if(e.dead||e.lane!==lane||e.y>muzzleY+18)continue;
     if(e.y>hitY){hitY=e.y;hitE=e;hitN=null;hitR=null}}
-  for(const n of active){if(!onBeat||n.done||n.locked||n.lane!==lane)continue;
+  for(const n of active){if(!(ai||n.beat===onBeat)||n.done||n.locked||n.lane!==lane)continue;
     const ny=noteY(n,t);if(ny<=muzzleY+18&&ny>hitY){hitY=ny;hitN=n;hitR=null;hitE=null}}
   for(const r of raiders){if(r.dead||r.doomed||r.kind==="hold"||r.lane!==lane)continue;
     if(!(ai||raiderTimingOK(r,tt,bs2,onBeat)))continue;
@@ -1582,9 +1585,9 @@ function tap(lane,ai,aiNote){
   else if(hitN){judge(hitN,0);endY=hitY}
   else if(hitR){hitRaider(hitR,{x:laneXAt(lane,hitY),y:hitY,ft:t});endY=hitY}
   else{addHeat(26);spawnParticles(laneXAt(lane,M.top+8),M.top+8,laneHue(lane),4,90);
-    if(!ai&&!onBeat&&earlyHints<3&&(active.some(n=>n.lane===lane&&!n.done)||raiders.some(r=>!r.dead&&r.lane===lane))){
-      earlyHints++;popup(ship.x,M.shipY-56,"OFF BEAT",COL.red,13,"表拍で撃て")}}
-  beams.push({lane,sx:ship.x,y0:muzzleY,y1:endY,ft:t,live:!!(hitN||hitR)||onBeat});
+    if(!ai&&earlyHints<3&&(active.some(n=>n.lane===lane&&!n.done)||raiders.some(r=>!r.dead&&r.lane===lane))){
+      earlyHints++;popup(ship.x,M.shipY-56,"タイミング違い",COL.red,13,"ピンクは表拍・オレンジは裏拍")}}
+  beams.push({lane,sx:ship.x,y0:muzzleY,y1:endY,ft:t,live:!!(hitN||hitR)});
   muzzle=.07;sShot(lane);
 }
 function addHeat(v){
@@ -2161,7 +2164,7 @@ function genTutRaiders(tr){
 function buildTutSteps(tr){
   const S=n=>tr.sections.find(x=>x.name===n),bs=tr.barSec;
   tutSteps=[
-   {t:-3.4,ttl:"STEP 1 ─ ノーツを撃つ",txt:"流れてくるノーツは、表拍に合わせて同じレーンを撃とう。ビームが撃った瞬間に当たる！"},
+   {t:-3.4,ttl:"STEP 1 ─ ノーツを撃つ",txt:"ピンクのノーツは表拍、オレンジのノーツは裏拍に合わせて同じレーンを撃とう。ビームが撃った瞬間に当たる！"},
    {t:S("BUILD").start*bs,ttl:"STEP 2 ─ 敵もビームで倒す",txt:"敵も同じ。表拍で撃ったビームだけが当たる。拍じゃないタイミングのビームはすり抜ける"},
    {t:S("CHORUS").start*bs,ttl:"STEP 3 ─ ビームで削る敵",txt:"水色の敵は表拍タップが効かない。同じレーンで長押しするとビームが出る"},
    {t:S("BREAK").start*bs,ttl:"STEP 4 ─ 中型の敵は2拍かけて倒す",txt:"オレンジの敵は表拍＋裏拍のビームで倒せる。表拍で1回、半拍あとの裏拍で1回撃とう（次の表拍でも可）"},
