@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>サウンド・オブ・シューティング ─ リズム×シューティング</title>
-<meta name="description" content="音楽に合わせて敵を撃つ、7レーンのリズム×シューティングゲーム。カノン・歓喜の歌・運命など全6曲＋チュートリアル付き。ブラウザで無料で遊べる。">
+<title>ノーツを順番に叩く必要がない音ゲー ─ サウンド・オブ・シューティング</title>
+<meta name="description" content="画面に散らばったノーツを好きな順番で撃ち落とす7レーン音ゲー。カノン・歓喜の歌・運命など全6曲＋チュートリアル。ブラウザで無料で遊べる。ランキングあり。">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://otogun.mct-official.com/">
 <script type="application/ld+json">
@@ -12,7 +12,7 @@
   "@context": "https://schema.org",
   "@type": "VideoGame",
   "name": "サウンド・オブ・シューティング",
-  "description": "音楽に合わせて敵を撃つ、7レーンのリズム×シューティングゲーム。カノン・歓喜の歌・運命など全6曲＋チュートリアル付き。ブラウザで無料で遊べる。",
+  "description": "画面に散らばったノーツを好きな順番で撃ち落とす7レーン音ゲー。カノン・歓喜の歌・運命など全6曲＋チュートリアル。ブラウザで無料で遊べる。ランキングあり。",
   "url": "https://otogun.mct-official.com/",
   "image": "https://otogun.mct-official.com/og.png",
   "inLanguage": "ja",
@@ -27,16 +27,16 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="サウンド・オブ・シューティング">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:title" content="サウンド・オブ・シューティング ─ リズム×シューティング">
-<meta property="og:description" content="音楽に合わせて敵を撃つ、7レーンのリズム×シューティングゲーム。カノン・歓喜の歌・運命など全6曲＋チュートリアル付き。ブラウザで無料で遊べる。">
+<meta property="og:title" content="ノーツを順番に叩く必要がない音ゲー ─ サウンド・オブ・シューティング">
+<meta property="og:description" content="画面に散らばったノーツを好きな順番で撃ち落とす7レーン音ゲー。カノン・歓喜の歌・運命など全6曲＋チュートリアル。ブラウザで無料で遊べる。ランキングあり。">
 <meta property="og:url" content="https://otogun.mct-official.com/">
 <meta property="og:image" content="https://otogun.mct-official.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="サウンド・オブ・シューティング ─ リズム×シューティング">
+<meta property="og:image:alt" content="ノーツを順番に叩く必要がない音ゲー ─ サウンド・オブ・シューティング">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="サウンド・オブ・シューティング ─ リズム×シューティング">
-<meta name="twitter:description" content="音楽に合わせて敵を撃つ、7レーンのリズム×シューティングゲーム。カノン・歓喜の歌・運命など全6曲＋チュートリアル付き。ブラウザで無料で遊べる。">
+<meta name="twitter:title" content="ノーツを順番に叩く必要がない音ゲー ─ サウンド・オブ・シューティング">
+<meta name="twitter:description" content="画面に散らばったノーツを好きな順番で撃ち落とす7レーン音ゲー。カノン・歓喜の歌・運命など全6曲＋チュートリアル。ブラウザで無料で遊べる。ランキングあり。">
 <meta name="twitter:image" content="https://otogun.mct-official.com/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 29 27H3Z' fill='%2300e5ff'/%3E%3Ccircle cx='16' cy='20' r='4' fill='%23ff2e8a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -449,6 +449,22 @@ a:hover{text-decoration:underline}
 .r-foot button:hover{border-color:var(--ink);background:var(--card-2)}
 #btnRetry{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:700}
 #btnRetry:hover{background:#fff;color:var(--ink)}
+#btnShareX{width:100%;padding:13px;font-size:13px;font-weight:700;letter-spacing:.05em;border:1px solid var(--ink);
+  background:var(--ink);color:#fff;transition:background .12s,color .12s}
+#btnShareX:hover{background:#fff;color:var(--ink)}
+.rank-box{border:1px solid var(--line-2);background:var(--card)}
+.rank-box h3{font-family:var(--disp);font-size:11px;font-weight:700;letter-spacing:.18em;padding:10px 12px 0;color:var(--ink)}
+.rank-form{display:flex;gap:6px;padding:10px 12px}
+.rank-form input{flex:1;min-width:0;padding:9px 10px;font-size:13px;border:1px solid var(--line-2);background:#fff;color:var(--ink)}
+.rank-form button{padding:9px 14px;font-size:12px;font-weight:700;border:1px solid var(--ink);background:#fff;color:var(--ink)}
+.rank-form button:hover{background:var(--ink);color:#fff}
+.rank-form button:disabled{opacity:.45}
+#rankMsg{font-size:11px;color:var(--ink-3);padding:0 12px 8px;min-height:14px}
+#rankList{list-style:none;margin:0;padding:0 12px 10px;max-height:220px;overflow-y:auto;font-variant-numeric:tabular-nums}
+#rankList li{display:grid;grid-template-columns:34px 1fr auto;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-2)}
+#rankList li b{color:var(--ink);font-family:var(--disp)}
+#rankList li.me{background:rgba(255,46,138,.08);color:var(--ink);font-weight:700}
+#rankList .empty{border:none;color:var(--ink-3)}
 
 /* ============ responsive ============ */
 @media(min-width:1240px){.side{display:flex}.legend-wrap.mobile-only,.credit,.more.mobile-only{display:none}}
@@ -717,6 +733,16 @@ a:hover{text-decoration:underline}
               <div class="r-cell"><label>難易度 / 速度</label><b id="resDiff">—</b></div>
             </div>
             <div id="judgeRows"></div>
+            <button id="btnShareX" type="button">𝕏 結果をシェア</button>
+            <section class="rank-box" id="rankBox">
+              <h3>RANKING ─ <span id="rankTitle">—</span></h3>
+              <div class="rank-form">
+                <input id="rankName" type="text" maxlength="12" placeholder="名前（任意・12文字まで）" autocomplete="off">
+                <button id="btnRankSubmit" type="button">登録</button>
+              </div>
+              <div id="rankMsg"></div>
+              <ol id="rankList"></ol>
+            </section>
           </div>
         </div>
         <footer class="r-foot">
@@ -2255,7 +2281,12 @@ function showResult(){
   const rows=[["PERFECT",stats.perfect,COL.perfect],["GREAT",stats.great,COL.great],["GOOD",stats.good,COL.good],["MISS",stats.miss,COL.miss]];
   $("judgeRows").innerHTML=rows.map(([l,v,c])=>
     `<div class="jrow"><span class="jl" style="color:${c}">${l}</span><span class="jb"><i data-w="${(total?v/total*100:0).toFixed(1)}" style="background:${c}"></i></span><b style="color:${c}">${v}</b></div>`).join("");
+  lastResult={track:tr.id,title:tr.title,diff:cfg.diff,diffLabel:DIFFS[cfg.diff].label,
+    score,combo:maxCombo,acc,rank,total,tut:!!tutMode,
+    perfect:stats.perfect,great:stats.great,good:stats.good,miss:stats.miss};
+  rankSubmitted=false;$("btnRankSubmit").disabled=false;
   showScreen("scrResult");
+  loadRanking();
   setTimeout(()=>{document.querySelectorAll("#judgeRows .jb i").forEach(i=>i.style.width=i.dataset.w+"%")},80);
   sFanfare(cleared);
   refreshBests();refreshNowPlaying();
@@ -2416,6 +2447,57 @@ $("btnPRetry").addEventListener("click",()=>{if(AC)AC.resume();sUI();startStage(
 $("btnPBack").addEventListener("click",()=>{sUI();gotoTitle()});
 $("btnRetry").addEventListener("click",()=>{sUI();startStage()});
 $("btnBack").addEventListener("click",()=>{sUI();gotoTitle()});
+
+/* ================= share & ranking ================= */
+let lastResult=null,rankSubmitted=false;
+function shareText(){
+  const r=lastResult;if(!r)return"";
+  return `ノーツを順番に叩く必要がない音ゲー「サウンド・オブ・シューティング」\n${r.title}（${r.diffLabel}）で ${r.score.toLocaleString()} 点、${r.combo} コンボ、精度 ${r.acc.toFixed(1)}%、ランク ${r.rank}\nhttps://otogun.mct-official.com/\n#個人開発 #gamedev`;
+}
+$("btnShareX").addEventListener("click",()=>{
+  sUI();
+  window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(shareText()),"_blank","noopener");
+});
+function renderRankList(entries,meScore){
+  const ol=$("rankList");
+  if(!entries||!entries.length){ol.innerHTML='<li class="empty">まだ登録がありません。最初の1位を狙え</li>';return}
+  ol.innerHTML=entries.map((e,i)=>
+    `<li class="${meScore!=null&&e.score===meScore?"me":""}"><span>${i+1}位</span><span>${String(e.name).replace(/[<>&"]/g,"")}</span><b>${Number(e.score).toLocaleString()}</b></li>`).join("");
+}
+async function loadRanking(){
+  const r=lastResult;if(!r||r.tut){$("rankBox").style.display="none";return}
+  $("rankBox").style.display="";
+  $("rankTitle").textContent=r.title+" / "+r.diffLabel;
+  $("rankMsg").textContent="読み込み中…";
+  try{
+    const res=await fetch(`/api/ranking?track=${r.track}&diff=${r.diff}`);
+    if(!res.ok)throw new Error(res.status);
+    const data=await res.json();
+    renderRankList(data.entries,null);
+    $("rankMsg").textContent=rankSubmitted?"登録済み":"名前を入れて登録できます（任意）";
+  }catch(e){
+    renderRankList([],null);
+    $("rankMsg").textContent="ランキングに接続できませんでした";
+  }
+}
+$("btnRankSubmit").addEventListener("click",async()=>{
+  const r=lastResult;if(!r||rankSubmitted)return;
+  const btn=$("btnRankSubmit");btn.disabled=true;
+  $("rankMsg").textContent="登録中…";
+  try{
+    const res=await fetch("/api/ranking",{method:"POST",headers:{"content-type":"application/json"},
+      body:JSON.stringify({track:r.track,diff:r.diff,name:$("rankName").value,score:r.score,combo:r.combo,
+        perfect:r.perfect,great:r.great,good:r.good,miss:r.miss,total:r.total})});
+    const data=await res.json();
+    if(!res.ok)throw new Error(data.error||res.status);
+    rankSubmitted=true;
+    renderRankList(data.entries,r.score);
+    $("rankMsg").textContent=data.rank?`${data.rank}位に登録しました`:"登録しました（圏外）";
+  }catch(e){
+    btn.disabled=false;
+    $("rankMsg").textContent="登録できませんでした";
+  }
+});
 document.querySelectorAll("#segDiff button").forEach(b=>b.addEventListener("click",()=>{
   cfg.diff=b.dataset.d;saveCfg();applyCfgUI();refreshBests();sUI();
   if(state==="title")resetDemo();
